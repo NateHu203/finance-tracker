@@ -10,9 +10,16 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let dir = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&dir)?;
-            let conn = rusqlite::Connection::open(dir.join("finance.db"))?;
+            // FINANCE_DB points the app at another database (demo data, screenshots).
+            let path = match std::env::var("FINANCE_DB") {
+                Ok(p) => std::path::PathBuf::from(p),
+                Err(_) => {
+                    let dir = app.path().app_data_dir()?;
+                    std::fs::create_dir_all(&dir)?;
+                    dir.join("finance.db")
+                }
+            };
+            let conn = rusqlite::Connection::open(path)?;
             conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")?;
             app.manage(db::DbState(Mutex::new(conn)));
             Ok(())

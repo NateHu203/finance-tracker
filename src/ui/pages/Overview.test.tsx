@@ -1,0 +1,47 @@
+import { render, screen, within } from "@testing-library/react";
+import { migrate, type Db } from "@/db/db";
+import { openTestDb } from "@/db/sqliteTest";
+import { AppRoutes } from "@/App";
+
+async function dbWith(rows: Array<[string, number, string]>) {
+  const db = openTestDb();
+  await migrate(db);
+  await db.exec(
+    "INSERT INTO statements(id,account_id,file_name,sha256,stored_path,period_start,period_end,imported_at) VALUES (1,1,'a.pdf','s','/a','2026-11-01','2026-12-10','2026-12-11')",
+  );
+  for (const [date, cents, category] of rows) {
+    const { lastId } = await db.exec(
+      `INSERT INTO txns(account_id,txn_date,amount_cents,raw_desc,merchant,desc_key,kind,category_id,category_source,excluded,created_at)
+       VALUES (1,?,?,?,?,?,'charge',(SELECT id FROM categories WHERE name=?),'rule',0,'x')`,
+      [date, cents, category.toUpperCase(), category, category.toUpperCase(), category],
+    );
+    await db.exec("INSERT INTO txn_sources(txn_id,statement_id,page,line,ordinal) VALUES (?,1,1,1,?)", [lastId, lastId]);
+  }
+  return db;
+}
+
+const show = (db: Db) => render(<AppRoutes db={db} initialPath="/overview" today="2026-12-11" />);
+
+describe("Overview", () => {
+  it("says the data only runs to the last transaction when the month isn't over", async () => {
+    show(await dbWith([["2026-11-04", 5000, "Dining"], ["2026-12-02", 7000, "Dining"], ["2026-12-10", 1500, "Shopping"]]));
+    expect(await screen.findByText(/Data through Dec 10/)).toBeInTheDocument();
+    expect(screen.getByText(/more than this point in November/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("$85.00");
+  });
+
+  it("with one month of data asks for another and draws no comparison line", async () => {
+    const { container } = show(await dbWith([["2026-12-02", 7000, "Dining"]]));
+    expect(await screen.findByText("Import two or more months to compare.")).toBeInTheDocument();
+    expect(container.querySelector("[data-series='previous']")).toBeNull();
+  });
+
+  it("category rows show icons named for screen readers, not text labels", async () => {
+    show(await dbWith([["2026-11-04", 5000, "Dining"], ["2026-12-02", 7000, "Dining"], ["2026-12-03", 1500, "Shopping"]]));
+    const list = await screen.findByRole("list", { name: "By category" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByRole("img", { name: "Dining" })).toBeInTheDocument();
+    expect(within(rows[0]).queryByText("Dining")).toBeNull();
+  });
+});

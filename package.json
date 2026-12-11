@@ -11,7 +11,9 @@
     "test": "vitest run",
     "fonts": "sh scripts/fetch-fonts.sh",
     "predev": "npm run fonts",
-    "prebuild": "npm run fonts"
+    "prebuild": "npm run fonts",
+    "demo:seed": "vitest run --config scripts/demo/vitest.demo.config.ts",
+    "demo": "FINANCE_DB=$PWD/.superpowers/demo.db tauri dev"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

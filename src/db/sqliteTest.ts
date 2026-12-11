@@ -4,8 +4,8 @@ import type { Db } from "./db";
 const norm = (params: unknown[] = []) => params.map((p) => (typeof p === "boolean" ? (p ? 1 : 0) : p));
 
 /** In-memory SQLite for tests. */
-export function openTestDb(): Db {
-  const d = new Database(":memory:");
+export function openTestDb(file = ":memory:"): Db {
+  const d = new Database(file);
   d.pragma("foreign_keys = ON");
   const db: Db = {
     async exec(sql, params) {
