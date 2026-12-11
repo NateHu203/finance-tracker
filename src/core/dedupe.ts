@@ -37,7 +37,7 @@ function plan(p: ParsedTxn, account: AccountKind, rules: Rule[]): PlannedTxn & {
   if (!k.excluded) categoryName = rule?.categoryName ?? (account === "checking" && k.kind === "charge" ? "Other" : null);
   return {
     ...p,
-    merchant: normalizeMerchant(p.rawDesc),
+    merchant: p.merchant ?? normalizeMerchant(p.rawDesc),
     descKey: descriptionKey(p.rawDesc),
     kind: k.kind,
     excluded: k.excluded,

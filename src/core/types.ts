@@ -48,6 +48,8 @@ export interface ParsedTxn {
   txnDate: string;
   amountCents: number;
   rawDesc: string;
+  /** A clean merchant name when the file gives one; otherwise the app reads one from rawDesc. */
+  merchant?: string;
   page: number | null;
   line: number | null;
   ordinal: number;
