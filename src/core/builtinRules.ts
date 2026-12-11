@@ -6,7 +6,8 @@ const skip = (...patterns: string[]): Builtin[] => patterns.map((pattern) => ({ 
 export const BUILTIN_RULES: Builtin[] = [
   // Card payments and moving money between own accounts never count as spending.
   ...skip("PAYMENT THANK YOU", "PAYMENT - THANK YOU", "AUTOPAY PAYMENT", "ONLINE PAYMENT", "MOBILE PAYMENT", "ROBINHOOD CARD PAYMENT",
-    "ROBINHOOD CREDIT", "ONLINE BANKING TRANSFER", "TRANSFER TO SAV", "TRANSFER FROM SAV", "PAYMENT TO CRD"),
+    "ROBINHOOD CREDIT", "ONLINE BANKING TRANSFER", "TRANSFER TO SAV", "TRANSFER FROM SAV", "PAYMENT TO CRD",
+    "ROBINHOOD CARD DES:PAYMENT", "ROBINHOOD DES:DEBITS", "ROBINHOOD DES:CREDITS"),
   ...cat("Transport", "UBER", "LYFT", "MTA", "BART", "CLIPPER", "PARKING", "SHELL OIL", "CHEVRON", "EXXON"),
   ...cat("Dining", "UBER EATS", "DOORDASH", "GRUBHUB", "STARBUCKS", "BLUE BOTTLE", "SWEETGREEN", "CHIPOTLE",
     "MCDONALD", "PANERA", "CAVA", "SHAKE SHACK", "PHILZ", "DUNKIN"),

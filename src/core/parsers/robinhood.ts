@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { parseAmount } from "../money";
 import type { ParsedStatement, ParsedTxn } from "../types";
+import type { PdfLine } from "./pdf";
 import { NO_TRANSACTIONS, NOT_A_STATEMENT, UnsupportedFileError } from "./errors";
 
 /*
@@ -11,9 +12,9 @@ import { NO_TRANSACTIONS, NOT_A_STATEMENT, UnsupportedFileError } from "./errors
 
 const ROBINHOOD_NOT_YET = "Robinhood PDF statements can't be read yet. Export the CSV from Robinhood instead.";
 
-export async function parseRobinhoodPdf(bytes: Uint8Array): Promise<ParsedStatement> {
-  const text = await pdfText(bytes);
-  if (/robinhood/i.test(text)) throw new UnsupportedFileError(ROBINHOOD_NOT_YET);
+/** Called for a PDF that isn't a BoA statement. */
+export function parseRobinhoodPdf(lines: PdfLine[]): ParsedStatement {
+  if (lines.some((l) => /robinhood/i.test(l.text))) throw new UnsupportedFileError(ROBINHOOD_NOT_YET);
   throw new UnsupportedFileError(NOT_A_STATEMENT);
 }
 
@@ -82,29 +83,3 @@ export function parseRobinhoodCsv(text: string): ParsedStatement {
   const dates = txns.map((t) => t.txnDate).sort();
   return { accountName: "Robinhood Gold", periodStart: dates[0], periodEnd: dates[dates.length - 1], txns };
 }
-
-/** Text items with page and y position, grouped into lines per page. */
-export async function pdfLines(bytes: Uint8Array): Promise<Array<{ page: number; line: number; text: string }>> {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-  const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
-  const out: Array<{ page: number; line: number; text: string }> = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const content = await (await doc.getPage(p)).getTextContent();
-    const rows = new Map<number, Array<{ x: number; s: string }>>();
-    for (const item of content.items) {
-      if (!("str" in item) || !item.str.trim()) continue;
-      const y = Math.round(item.transform[5]);
-      const key = [...rows.keys()].find((k) => Math.abs(k - y) <= 2) ?? y;
-      rows.set(key, [...(rows.get(key) ?? []), { x: item.transform[4], s: item.str }]);
-    }
-    [...rows.entries()]
-      .sort((a, b) => b[0] - a[0])
-      .forEach(([, parts], i) => {
-        out.push({ page: p, line: i + 1, text: parts.sort((a, b) => a.x - b.x).map((q) => q.s).join(" ") });
-      });
-  }
-  return out;
-}
-
-const pdfText = async (bytes: Uint8Array) => (await pdfLines(bytes)).map((l) => l.text).join("\n");

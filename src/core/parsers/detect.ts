@@ -9,8 +9,14 @@ const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44
 /** Work out which account a file belongs to and parse it. Throws UnsupportedFileError with a user-facing message. */
 export async function detectAndParse(fileName: string, bytes: Uint8Array): Promise<ParsedStatement> {
   if (isPdf(bytes)) {
-    const { parseRobinhoodPdf } = await import("./robinhood");
-    return parseRobinhoodPdf(bytes);
+    const [{ pdfLines }, { looksLikeBoaPdf, parseBoaPdf }, { parseRobinhoodPdf }] = await Promise.all([
+      import("./pdf"),
+      import("./boaPdf"),
+      import("./robinhood"),
+    ]);
+    const lines = await pdfLines(bytes);
+    // BoA first: a BoA statement mentions Robinhood when it pays the card.
+    return looksLikeBoaPdf(lines) ? parseBoaPdf(lines) : parseRobinhoodPdf(lines);
   }
   if (/\.csv$/i.test(fileName) || !bytes.some((b) => b === 0)) {
     const text = new TextDecoder().decode(bytes).replace(/^﻿/, "");

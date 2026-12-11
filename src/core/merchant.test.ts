@@ -9,6 +9,15 @@ describe("normalizeMerchant", () => {
     ["BLUE BOTTLE #42 OAKLAND CA", "Blue Bottle"],
     ["AMZN Mktp US*2K4LL0ZX1", "Amazon"],
     ["TRADER JOE'S #552", "Trader Joe's"],
+    // Bank of America checking descriptions (made-up)
+    ["PURCHASE 1028 APPLE.COM/BILL 866-712-7753 CA", "Apple"],
+    ["PURCHASE 1111 PAYPAL *VISIBLESERV 402-935-7733 CO", "Visibleserv"],
+    ["PURCHASE 1117 DISCORD* NITROMONTHLY DISCORD.COM CA", "Discord"],
+    ["CHECKCARD 1104 TRADER JOE'S #552 OAKLAND CA", "Trader Joe's"],
+    ["Verra DES:WEB PMTS ID:AB12CD INDN:Alex Sample CO ID:1000000001 WEB", "Verra"],
+    ["COMCAST-XFINITY DES:CABLE SVCS ID:7 INDN:Alex *Sample CO ID:2000000002 PPD", "Comcast-Xfinity"],
+    ["Zelle payment from SAM K Conf# def456", "Zelle from Sam K"],
+    ["Zelle payment to ALEX R Conf# abc123", "Zelle to Alex R"],
   ])("%s → %s", (raw, want) => {
     expect(normalizeMerchant(raw)).toBe(want);
   });

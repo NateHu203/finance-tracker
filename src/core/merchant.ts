@@ -29,11 +29,21 @@ function coreWords(s: string): string[] {
   return words;
 }
 
-const titleCase = (w: string) => w.charAt(0) + w.slice(1).toLowerCase();
+/** "COMCAST-XFINITY" → "Comcast-Xfinity"; "JOE'S" → "Joe's". */
+const titleCase = (w: string) => w.toLowerCase().replace(/(^|-)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+
+// Bank of America checking shapes: "PURCHASE 1028 <merchant> …" / "CHECKCARD 1104 <merchant> …",
+// ACH "<company> DES:<what> ID:… INDN:… CO ID:… PPD", and "Zelle payment from <name> Conf# …".
+const BANK_CARD = /^(PURCHASE|CHECKCARD)\s+\d{4}\s+/;
+const ACH = /^(.+?)\s+DES:/;
+const ZELLE = /^ZELLE PAYMENT (FROM|TO) (.+?)(\s+CONF#.*)?$/;
 
 /** Display name for a statement description, e.g. "SQ *HAPPY LEMON" → "Happy Lemon". */
 export function normalizeMerchant(raw: string): string {
-  const up = stripPrefix(raw);
+  const u = raw.toUpperCase().trim();
+  const zelle = u.match(ZELLE);
+  if (zelle) return `Zelle ${zelle[1].toLowerCase()} ${zelle[2].split(/\s+/).map(titleCase).join(" ")}`;
+  const up = stripPrefix(u.match(ACH)?.[1] ?? u.replace(BANK_CARD, ""));
   const f = flat(up);
   for (const [re, name] of ALIASES) if (re.test(f)) return name;
   const words = coreWords(up.split("*")[0]);
