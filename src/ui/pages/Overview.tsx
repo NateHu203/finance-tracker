@@ -37,18 +37,31 @@ function useCountUp(target: number, key: string) {
   return shown;
 }
 
-function MonthSwitch({ months, value, onChange }: { months: string[]; value: string; onChange: (m: string) => void }) {
+export function MonthSwitch({ months, value, onChange }: { months: string[]; value: string; onChange: (m: string) => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number }>();
   useLayoutEffect(() => {
-    const el = wrap.current?.querySelector<HTMLButtonElement>(`[data-month="${value}"]`);
-    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
+    const measure = () => {
+      const el = wrap.current?.querySelector<HTMLButtonElement>(`[data-month="${value}"]`);
+      if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    // Button widths change once the web font arrives (late in the Mac app), and on any later resize.
+    let live = true;
+    document.fonts?.ready.then(() => live && measure());
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (wrap.current) ro?.observe(wrap.current);
+    return () => {
+      live = false;
+      ro?.disconnect();
+    };
   }, [value, months.join()]);
   return (
     <div ref={wrap} role="radiogroup" aria-label="Month" className="relative flex rounded-lg bg-[#EFEEEB] p-0.5 text-[12.5px]">
       {pill && (
         <span
           aria-hidden
+          data-pill
           className="absolute top-0.5 bottom-0.5 rounded-md bg-[#FFFFFF] shadow-[inset_0_1px_0_rgba(0,0,0,.06)] transition-[left,width] duration-[450ms] ease-[var(--ease)]"
           style={pill}
         />

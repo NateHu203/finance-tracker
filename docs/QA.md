@@ -21,7 +21,7 @@ aside first.
 | 12 | Categories: Rename, Merge into…, New category. | Merge moves transactions and rules, then deletes the merged category. |
 | 13 | System Settings → Accessibility → Display → Reduce motion on; reopen Overview. | No line draw, count-up or bar grow; everything appears at once. |
 | 14 | Resize the window to its minimum (1000 × 680). | Nothing clipped or overlapping on any page; filters wrap; the detail panel still fits. |
-| 15 | Window chrome. | Traffic lights sit in the sidebar's top-left; dragging the sidebar top or page header moves the window; sidebar is translucent. |
+| 15 | Window chrome. | Traffic lights sit in the sidebar's top-left; dragging the sidebar top or page header moves the window; the sidebar is the same light gradient as in the browser preview, in both light and dark system appearance. |
 
 ## Results
 

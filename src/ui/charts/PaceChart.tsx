@@ -68,40 +68,48 @@ export function PaceChart({ month, asOfDay, showToday, current, previous, daily,
         }}
         onMouseLeave={() => setHover(null)}
       >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[184px] w-full overflow-visible" role="img" aria-label={`Spending so far in ${currentName} compared with ${previousName}`}>
-          <defs>
-            <linearGradient id="pace-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1B1C1F" stopOpacity=".06" />
-              <stop offset="1" stopColor="#1B1C1F" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {[0.25, 0.5, 0.75].map((f) => (
-            <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="#ECEBE8" strokeDasharray="1 5" vectorEffect="non-scaling-stroke" />
-          ))}
-          <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} stroke="#FFFFFF" vectorEffect="non-scaling-stroke" />
-          {prevTrim && (
-            <polyline data-series="previous" points={pts(prevTrim)} fill="none" stroke="#B5B4B0" strokeWidth="1.25" strokeDasharray="3 3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-          )}
-          {current.length > 1 && (
-            <polygon className="pace-fade" points={`${x(0)},${H} ${pts(current)} ${x(last)},${H}`} fill="url(#pace-fill)" />
-          )}
-          <polyline data-series="current" className="pace-draw" pathLength={1} points={pts(current)} fill="none" stroke="#1B1C1F" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </svg>
+        {/* Exactly the chart's height: the dot and gap marker are placed in % of this box. */}
+        <div className="relative h-[184px]">
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-full w-full overflow-visible" role="img" aria-label={`Spending so far in ${currentName} compared with ${previousName}`}>
+            <defs>
+              <linearGradient id="pace-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#1B1C1F" stopOpacity=".06" />
+                <stop offset="1" stopColor="#1B1C1F" stopOpacity="0" />
+              </linearGradient>
+              {/* Reveals the line left to right. A pathLength dash would be simpler, but WebKit measures it wrongly with non-scaling strokes and the line stops short. */}
+              <clipPath id="pace-reveal">
+                <rect className="pace-reveal" x="-4" y="-4" width={W + 8} height={H + 8} />
+              </clipPath>
+            </defs>
+            {[0.25, 0.5, 0.75].map((f) => (
+              <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="#ECEBE8" strokeDasharray="1 5" vectorEffect="non-scaling-stroke" />
+            ))}
+            <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} stroke="#FFFFFF" vectorEffect="non-scaling-stroke" />
+            {prevTrim && (
+              <polyline data-series="previous" points={pts(prevTrim)} fill="none" stroke="#B5B4B0" strokeWidth="1.25" strokeDasharray="3 3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            )}
+            {current.length > 1 && (
+              <polygon className="pace-fade" points={`${x(0)},${H} ${pts(current)} ${x(last)},${H}`} fill="url(#pace-fill)" />
+            )}
+            <polyline data-series="current" clipPath="url(#pace-reveal)" points={pts(current)} fill="none" stroke="#1B1C1F" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          </svg>
 
-        {/* The gap to last month at the same day, and the current dot: HTML so they stay round under the stretched SVG. */}
-        {prevAtLast !== null && (
-          <span
-            aria-hidden
-            className="pace-pop absolute w-[1.25px]"
-            style={{
-              left: `${lastX}%`,
-              top: `${(Math.min(y(prevAtLast), y(current[last] ?? 0)) / H) * 100}%`,
-              height: `${(Math.abs(y(prevAtLast) - y(current[last] ?? 0)) / H) * 100}%`,
-              background: ahead ? "var(--over)" : "var(--under)",
-            }}
-          />
-        )}
-        <span aria-hidden className="pace-pop absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1B1C1F] ring-[3px] ring-[var(--panel)]" style={{ left: `${lastX}%`, top: `${lastY}%` }} />
+          {/* The gap to last month at the same day, and the current dot: HTML so they stay round under the stretched SVG. */}
+          {prevAtLast !== null && (
+            <span
+              aria-hidden
+              data-mark="gap"
+              className="pace-pop absolute w-[1.25px]"
+              style={{
+                left: `${lastX}%`,
+                top: `${(Math.min(y(prevAtLast), y(current[last] ?? 0)) / H) * 100}%`,
+                height: `${(Math.abs(y(prevAtLast) - y(current[last] ?? 0)) / H) * 100}%`,
+                background: ahead ? "var(--over)" : "var(--under)",
+              }}
+            />
+          )}
+          <span aria-hidden data-mark="dot" className="pace-pop absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1B1C1F] ring-[3px] ring-[var(--panel)]" style={{ left: `${lastX}%`, top: `${lastY}%` }} />
+        </div>
 
         {hover !== null && (
           <>

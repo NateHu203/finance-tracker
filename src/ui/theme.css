@@ -189,11 +189,11 @@
   }
 }
 /* Overview: one orchestrated entrance (count-up runs in JS). */
-@keyframes pace-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pace-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes pace-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pace-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 @keyframes pace-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-.pace-draw { stroke-dasharray: 1; animation: pace-draw 1.4s var(--ease) .25s both; }
+.pace-reveal { transform-box: fill-box; transform-origin: left center; animation: pace-reveal 1.4s var(--ease) .25s both; }
 .pace-fade { animation: pace-fade .9s var(--ease) .9s both; }
 .pace-pop { animation: pace-fade .5s var(--ease) 1.5s both; }
 .pace-bar { transform-origin: bottom; animation: pace-grow .6s var(--ease) both; }
