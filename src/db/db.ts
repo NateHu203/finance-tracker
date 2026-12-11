@@ -1,5 +1,6 @@
 import schema from "./schema.sql?raw";
 import { DEFAULT_CATEGORIES } from "@/core/types";
+import { BUILTIN_RULES } from "@/core/builtinRules";
 
 export interface ExecResult { changes: number; lastId: number }
 
@@ -25,5 +26,11 @@ export async function migrate(db: Db): Promise<void> {
     for (const [i, name] of DEFAULT_CATEGORIES.entries()) {
       await db.exec("INSERT INTO categories(name, sort) VALUES (?, ?)", [name, i]);
     }
+  }
+  for (const b of BUILTIN_RULES) {
+    await db.exec(
+      "INSERT OR IGNORE INTO rules(pattern, category_id, exclude, source, created_at) VALUES (?, (SELECT id FROM categories WHERE name = ?), ?, 'builtin', ?)",
+      [b.pattern, b.category ?? null, b.exclude ? 1 : 0, now()],
+    );
   }
 }

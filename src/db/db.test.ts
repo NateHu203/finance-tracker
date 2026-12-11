@@ -45,3 +45,18 @@ describe("migrate", () => {
     expect(rows).toHaveLength(0);
   });
 });
+
+describe("builtin rules seed", () => {
+  it("seeds every builtin rule once, linked to its category", async () => {
+    const db = openTestDb();
+    await migrate(db);
+    await migrate(db);
+    const rows = await db.all<{ pattern: string; name: string | null; exclude: number }>(
+      "SELECT r.pattern, c.name, r.exclude FROM rules r LEFT JOIN categories c ON c.id = r.category_id WHERE r.source='builtin'",
+    );
+    const { BUILTIN_RULES } = await import("@/core/builtinRules");
+    expect(rows).toHaveLength(BUILTIN_RULES.length);
+    expect(rows.find((r) => r.pattern === "UBER EATS")?.name).toBe("Dining");
+    expect(rows.find((r) => r.pattern === "PAYMENT THANK YOU")?.exclude).toBe(1);
+  });
+});
