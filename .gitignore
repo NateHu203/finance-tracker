@@ -3,3 +3,6 @@ dist/
 src-tauri/target/
 .superpowers/
 .DS_Store
+tests/fixtures/robinhood-sample.*
+*.pdf
+!docs/**/*.pdf
