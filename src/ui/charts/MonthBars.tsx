@@ -10,7 +10,7 @@ export function MonthBars({ months, current }: { months: Array<{ month: string; 
       <div className="flex h-24 items-end gap-3">
         {months.map((m) => (
           <div key={m.month} className="flex h-full flex-1 flex-col justify-end" title={`${SHORT[Number(m.month.slice(5, 7)) - 1]} ${formatCents(m.cents)}`}>
-            <div className="rounded-t-[2px] transition-[height] duration-500" style={{ height: `${Math.max(2, (Math.max(0, m.cents) / max) * 100)}%`, background: m.month === current ? "#F4F4F5" : "rgba(255,255,255,.18)" }} />
+            <div className="rounded-t-[2px] transition-[height] duration-500" style={{ height: `${Math.max(2, (Math.max(0, m.cents) / max) * 100)}%`, background: m.month === current ? "#1B1C1F" : "rgba(27,28,31,.12)" }} />
           </div>
         ))}
       </div>

@@ -11,13 +11,14 @@ describe("theme.css", () => {
     expect(c).not.toMatch(/url\(["']?https?:/);
   });
 
-  it("uses square corners everywhere", () => {
-    expect(css()).toMatch(/--radius:\s*0(rem|px)?\s*;/);
+  it("rounds corners on a small scale that matches the window", () => {
+    const c = css();
+    for (const t of ["--radius: 8px", "--radius-sm: 4px", "--radius-md: 6px", "--radius-lg: 8px", "--radius-xl: 12px"]) expect(c).toContain(t);
   });
 
   it("defines the palette tokens", () => {
     const c = css();
-    for (const t of ["--ink: #1B1C1F", "--ink-muted: #5F6166", "--sheet: #0E0F12", "--panel: #15161B", "--over: #F07167", "--under: #5BC495"]) {
+    for (const t of ["--ink: #1B1C1F", "--ink-muted: #5F6166", "--sheet: #FFFFFF", "--panel: #F7F6F4", "--over: #D64541", "--under: #1F9D6B"]) {
       expect(c).toContain(t);
     }
   });

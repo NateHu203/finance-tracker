@@ -54,11 +54,10 @@ export function PaceChart({ month, asOfDay, showToday, current, previous, daily,
 
   return (
     <div
-      className="pace relative px-[18px] pt-[18px] pb-3.5"
+      className="pace relative rounded-xl px-[18px] pt-[18px] pb-3.5"
       style={{
-        background:
-          "radial-gradient(520px 170px at 18% 105%, rgba(110,120,255,.22), transparent 70%), radial-gradient(420px 170px at 92% -5%, rgba(220,140,240,.16), transparent 70%), var(--panel)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 .5px rgba(255,255,255,.06)",
+        background: "var(--panel)",
+        boxShadow: "inset 0 1px 0 rgba(0,0,0,.05), inset 0 0 0 .5px rgba(0,0,0,.05)",
       }}
     >
       <div
@@ -72,21 +71,21 @@ export function PaceChart({ month, asOfDay, showToday, current, previous, daily,
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[184px] w-full overflow-visible" role="img" aria-label={`Spending so far in ${currentName} compared with ${previousName}`}>
           <defs>
             <linearGradient id="pace-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity=".07" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0" stopColor="#1B1C1F" stopOpacity=".06" />
+              <stop offset="1" stopColor="#1B1C1F" stopOpacity="0" />
             </linearGradient>
           </defs>
           {[0.25, 0.5, 0.75].map((f) => (
-            <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="#22242B" strokeDasharray="1 5" vectorEffect="non-scaling-stroke" />
+            <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="#ECEBE8" strokeDasharray="1 5" vectorEffect="non-scaling-stroke" />
           ))}
-          <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} stroke="#2A2C33" vectorEffect="non-scaling-stroke" />
+          <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} stroke="#FFFFFF" vectorEffect="non-scaling-stroke" />
           {prevTrim && (
-            <polyline data-series="previous" points={pts(prevTrim)} fill="none" stroke="#4A4C55" strokeWidth="1.25" strokeDasharray="3 3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <polyline data-series="previous" points={pts(prevTrim)} fill="none" stroke="#B5B4B0" strokeWidth="1.25" strokeDasharray="3 3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           )}
           {current.length > 1 && (
             <polygon className="pace-fade" points={`${x(0)},${H} ${pts(current)} ${x(last)},${H}`} fill="url(#pace-fill)" />
           )}
-          <polyline data-series="current" className="pace-draw" pathLength={1} points={pts(current)} fill="none" stroke="#F4F4F5" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <polyline data-series="current" className="pace-draw" pathLength={1} points={pts(current)} fill="none" stroke="#1B1C1F" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
 
         {/* The gap to last month at the same day, and the current dot: HTML so they stay round under the stretched SVG. */}
@@ -102,14 +101,14 @@ export function PaceChart({ month, asOfDay, showToday, current, previous, daily,
             }}
           />
         )}
-        <span aria-hidden className="pace-pop absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" style={{ left: `${lastX}%`, top: `${lastY}%` }} />
+        <span aria-hidden className="pace-pop absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1B1C1F] ring-[3px] ring-[var(--panel)]" style={{ left: `${lastX}%`, top: `${lastY}%` }} />
 
         {hover !== null && (
           <>
-            <span aria-hidden className="pointer-events-none absolute top-0 h-[232px] w-px bg-white/15" style={{ left: `${pct(hover)}%` }} />
+            <span aria-hidden className="pointer-events-none absolute top-0 h-[232px] w-px bg-black/15" style={{ left: `${pct(hover)}%` }} />
             {tip && (
               <span
-                className="pointer-events-none absolute -top-2 -translate-x-1/2 whitespace-pre bg-[#1C1E24] px-2.5 py-1.5 text-xs text-sheet-ink shadow-[0_0_0_.5px_rgba(255,255,255,.1),0_8px_20px_-6px_rgba(0,0,0,.6)]"
+                className="pointer-events-none absolute -top-2 -translate-x-1/2 whitespace-pre rounded-md bg-[#F1F0EE] px-2.5 py-1.5 text-xs text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_8px_20px_-6px_rgba(0,0,0,.18)]"
                 style={{ left: `clamp(90px, ${pct(hover)}%, calc(100% - 90px))` }}
               >
                 {tip}
@@ -121,7 +120,7 @@ export function PaceChart({ month, asOfDay, showToday, current, previous, daily,
         <div aria-hidden className="relative mt-2 h-7">
           {daily.map((v, i) =>
             v === null ? (
-              <i key={i} className="absolute bottom-0 size-[3px] -ml-[1.5px] rounded-full bg-white/[.12]" style={{ left: `${pct(i)}%` }} />
+              <i key={i} className="absolute bottom-0 size-[3px] -ml-[1.5px] rounded-full bg-black/[.12]" style={{ left: `${pct(i)}%` }} />
             ) : (
               <i
                 key={i}
@@ -130,7 +129,7 @@ export function PaceChart({ month, asOfDay, showToday, current, previous, daily,
                   left: `${pct(i)}%`,
                   height: 4 + (24 * Math.max(0, v)) / maxDaily,
                   animationDelay: `${0.5 + i * 0.035}s`,
-                  background: hover === i ? "#fff" : i === asOfDay - 1 ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.38)",
+                  background: hover === i ? "#1B1C1F" : i === asOfDay - 1 ? "rgba(27,28,31,.9)" : "rgba(27,28,31,.22)",
                 }}
               />
             ),

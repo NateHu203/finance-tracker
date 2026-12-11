@@ -2,10 +2,10 @@
 export function ShareBar({ parts, selected, label }: { parts: Array<{ id: string; name: string; cents: number }>; selected: string | null; label: string }) {
   const total = parts.reduce((a, p) => a + Math.max(0, p.cents), 0) || 1;
   const pct = (c: number) => Math.round((Math.max(0, c) / total) * 100);
-  const tone = (i: number, on: boolean) => (on ? "#F4F4F5" : `rgba(255,255,255,${Math.max(0.1, 0.42 - i * 0.06)})`);
+  const tone = (i: number, on: boolean) => (on ? "#1B1C1F" : `rgba(27,28,31,${Math.max(0.08, 0.34 - i * 0.05)})`);
   return (
     <div>
-      <div role="img" aria-label={label} className="flex h-2.5 gap-px">
+      <div role="img" aria-label={label} className="flex h-2.5 gap-px overflow-hidden rounded-full">
         {parts.map((p, i) => (
           <span key={p.id} title={`${p.name} ${pct(p.cents)}%`} className="h-full transition-colors duration-300" style={{ flex: Math.max(0, p.cents), background: tone(i, p.id === selected) }} />
         ))}

@@ -85,14 +85,14 @@ export function Categories() {
                   key={r.categoryId}
                   aria-pressed={on}
                   onClick={() => set("category", String(r.categoryId))}
-                  className={`flex justify-between px-3 py-2.5 text-left text-sm transition-colors duration-150 ${on ? "bg-white/[.07] font-bold text-sheet-hi" : "text-sheet-muted hover:text-sheet-ink"}`}
+                  className={`flex justify-between rounded-md px-3 py-2.5 text-left text-sm transition-colors duration-150 ${on ? "bg-black/[.07] font-bold text-sheet-hi" : "text-sheet-muted hover:text-sheet-ink"}`}
                 >
                   {name}
                   <span className="num">{dollars(r.cents)}</span>
                 </button>
               );
             })}
-            <button onClick={() => open("new")} className="mt-1 flex items-center gap-1.5 px-3 py-2.5 text-left text-sm text-sheet-muted hover:text-sheet-ink">
+            <button onClick={() => open("new")} className="mt-1 flex items-center gap-1.5 rounded-md px-3 py-2.5 text-left text-sm text-sheet-muted hover:text-sheet-ink">
               <Plus size={14} aria-hidden /> New category
             </button>
           </div>

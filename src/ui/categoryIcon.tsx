@@ -20,7 +20,7 @@ export function CategoryIcon({ name, size = 28 }: { name: string | null; size?: 
       role="img"
       aria-label={label}
       title={label}
-      className="grid shrink-0 place-items-center bg-[#1C1E24] text-sheet-muted shadow-[inset_0_0_0_.5px_rgba(255,255,255,.08)]"
+      className="grid shrink-0 place-items-center rounded-md bg-[#F1F0EE] text-sheet-muted shadow-[inset_0_0_0_.5px_rgba(0,0,0,.06)]"
       style={{ width: size, height: size }}
     >
       <Icon size={Math.round(size * 0.54)} strokeWidth={1.75} aria-hidden />

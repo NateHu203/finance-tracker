@@ -39,7 +39,7 @@ export function CategoryPicker({ merchantKey, current, categories, onPick, onCre
       ref={box}
       role="dialog"
       aria-label="Choose category"
-      className="absolute top-full right-0 z-40 mt-1 w-[250px] bg-popover p-2 text-sm text-sheet-ink shadow-[0_0_0_1px_rgba(255,255,255,.1),0_16px_34px_-12px_rgba(0,0,0,.7)]"
+      className="absolute top-full right-0 z-40 mt-1 w-[250px] rounded-lg bg-popover p-2 text-sm text-sheet-ink shadow-[0_0_0_1px_rgba(0,0,0,.08),0_16px_34px_-12px_rgba(0,0,0,.18)]"
       onClick={(e) => e.stopPropagation()}
     >
       {categories.map((c) => (
@@ -48,7 +48,7 @@ export function CategoryPicker({ merchantKey, current, categories, onPick, onCre
           onMouseEnter={() => setHover(c.name)}
           onMouseLeave={() => setHover(null)}
           onClick={() => onPick(c.id, always)}
-          className={`block w-full px-2.5 py-2 text-left transition-colors duration-150 hover:bg-white/[.06] ${c.id === current ? "bg-white/[.08] text-white" : "text-sheet-muted"}`}
+          className={`block w-full rounded-md px-2.5 py-2 text-left transition-colors duration-150 hover:bg-black/[.06] ${c.id === current ? "bg-black/[.08] text-ink" : "text-sheet-muted"}`}
         >
           {c.name}
         </button>
@@ -66,11 +66,11 @@ export function CategoryPicker({ merchantKey, current, categories, onPick, onCre
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Category name"
-            className="w-full bg-[#101115] px-2.5 py-2 text-sheet-ink outline-none placeholder:text-sheet-faint focus-visible:outline-2 focus-visible:outline-[#8EA2FF]"
+            className="w-full rounded-md bg-white px-2.5 py-2 text-sheet-ink outline-none placeholder:text-sheet-faint focus-visible:outline-2 focus-visible:outline-[#3B5BDB]"
           />
         </form>
       ) : (
-        <button onClick={() => setNaming(true)} className="flex w-full items-center gap-1.5 px-2.5 py-2 text-left text-sheet-muted hover:bg-white/[.06]">
+        <button onClick={() => setNaming(true)} className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2 text-left text-sheet-muted hover:bg-black/[.06]">
           <Plus size={14} aria-hidden /> New category
         </button>
       )}

@@ -129,8 +129,8 @@ export function AppShell({ children, onFiles, onChooseFile }: {
       </aside>
 
       <main
-        className="dark relative z-10 my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden text-sheet-ink shadow-[inset_0_1px_0_rgba(255,255,255,.10),0_0_0_.5px_rgba(0,0,0,.6),0_12px_30px_-10px_rgba(0,0,0,.45)]"
-        style={{ background: "radial-gradient(700px 260px at 30% -60px, rgba(150,140,255,.10), transparent 70%), var(--sheet)" }}
+        className="relative z-10 my-2 mr-2 rounded-[10px] flex min-w-0 flex-1 flex-col overflow-hidden text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.12),0_1px_2px_rgba(0,0,0,.04),0_14px_34px_-14px_rgba(0,0,0,.18)]"
+        style={{ background: "var(--sheet)" }}
       >
         {children}
       </main>

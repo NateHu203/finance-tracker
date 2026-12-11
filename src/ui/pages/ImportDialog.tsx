@@ -93,12 +93,12 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
   const isCard = ready && accountKind(ready.parsed.accountName) === "credit_card";
 
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-black/45 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="absolute inset-0 z-40 grid place-items-center bg-black/20 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-title"
-        className="max-h-[86%] w-[560px] overflow-y-auto bg-[#15161B] px-7 pt-6 pb-5 text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(255,255,255,.1),0_30px_60px_-20px_rgba(0,0,0,.8)] animate-[drawer-in_.25s_var(--ease)]"
+        className="max-h-[86%] w-[560px] rounded-xl overflow-y-auto bg-white px-7 pt-6 pb-5 text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)] animate-[drawer-in_.25s_var(--ease)]"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -121,7 +121,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
           <>
             <p role="alert" className="mt-5 text-sheet-ink">{step.message}</p>
             <div className="mt-6 flex justify-end">
-              <button onClick={next} className="bg-[#F4F4F5] px-4 py-2 text-[13px] font-bold text-sheet">
+              <button onClick={next} className="rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet">
                 {index + 1 < files.length ? "Next file" : "Close"}
               </button>
             </div>
@@ -130,13 +130,13 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
 
         {ready && (
           <>
-            <div className="mt-5 grid grid-cols-3 gap-px bg-line">
+            <div className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-line">
               {[
                 [importCount, "New transactions", true],
                 [ready.preview.duplicates.length, "Already imported", false],
                 [ready.preview.excludedCount, isCard ? "Payments excluded" : "Transfers and income excluded", false],
               ].map(([n, label, ink]) => (
-                <div key={label as string} className="bg-[#15161B] py-3 pr-3 first:pl-0 [&:not(:first-child)]:pl-4">
+                <div key={label as string} className="bg-white py-3 pr-3 first:pl-0 [&:not(:first-child)]:pl-4">
                   <b className={`num block text-2xl font-medium ${ink ? "text-sheet-hi" : "text-sheet-muted"}`}>{n as number}</b>
                   <span className="text-xs text-sheet-muted">{label as string}</span>
                 </div>
@@ -160,7 +160,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
                             role="radio"
                             aria-checked={choice === value}
                             onClick={() => setSame((s) => ({ ...s, [u.parsed.ordinal]: value }))}
-                            className={`px-2.5 py-1 ${choice === value ? "bg-[#2A2C33] text-white" : "text-sheet-muted hover:text-sheet-ink"}`}
+                            className={`rounded-md px-2.5 py-1 ${choice === value ? "bg-[#FFFFFF] text-ink" : "text-sheet-muted hover:text-sheet-ink"}`}
                           >
                             {label}
                           </button>
@@ -187,7 +187,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
                         aria-label={`Category for ${m.merchant}`}
                         value={choices[m.merchant] ?? ""}
                         onChange={(e) => setChoices((c) => ({ ...c, [m.merchant]: e.target.value }))}
-                        className="h-8 w-full appearance-none bg-[#1C1E24] pr-7 pl-2.5 text-[13px] text-sheet-ink outline-none focus-visible:shadow-[inset_0_0_0_1px_#8EA2FF]"
+                        className="h-8 w-full appearance-none rounded-md bg-[#F1F0EE] pr-7 pl-2.5 text-[13px] text-sheet-ink outline-none focus-visible:shadow-[inset_0_0_0_1px_#3B5BDB]"
                       >
                         <option value="">Choose</option>
                         {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
@@ -213,7 +213,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
               <button
                 disabled={busy || importCount === 0}
                 onClick={() => run(true)}
-                className="bg-[#F4F4F5] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97] disabled:opacity-50"
+                className="rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97] disabled:opacity-50"
               >
                 {importCount === 0 ? "Nothing new to import" : `Import ${importCount}`}
               </button>

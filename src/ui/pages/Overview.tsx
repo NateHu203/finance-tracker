@@ -45,11 +45,11 @@ function MonthSwitch({ months, value, onChange }: { months: string[]; value: str
     if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
   }, [value, months.join()]);
   return (
-    <div ref={wrap} role="radiogroup" aria-label="Month" className="relative flex bg-[#1A1C21] p-0.5 text-[12.5px]">
+    <div ref={wrap} role="radiogroup" aria-label="Month" className="relative flex rounded-lg bg-[#EFEEEB] p-0.5 text-[12.5px]">
       {pill && (
         <span
           aria-hidden
-          className="absolute top-0.5 bottom-0.5 bg-[#2A2C33] shadow-[inset_0_1px_0_rgba(255,255,255,.08)] transition-[left,width] duration-[450ms] ease-[var(--ease)]"
+          className="absolute top-0.5 bottom-0.5 rounded-md bg-[#FFFFFF] shadow-[inset_0_1px_0_rgba(0,0,0,.06)] transition-[left,width] duration-[450ms] ease-[var(--ease)]"
           style={pill}
         />
       )}
@@ -60,7 +60,7 @@ function MonthSwitch({ months, value, onChange }: { months: string[]; value: str
           role="radio"
           aria-checked={m === value}
           onClick={() => onChange(m)}
-          className={`relative z-10 px-3.5 py-[5px] font-medium transition-colors duration-300 ${m === value ? "text-white" : "text-sheet-muted hover:text-sheet-ink"}`}
+          className={`relative z-10 px-3.5 py-[5px] font-medium transition-colors duration-300 ${m === value ? "text-ink" : "text-sheet-muted hover:text-sheet-ink"}`}
         >
           {monthShort(m)}
         </button>
@@ -99,9 +99,9 @@ function RecentList({ rows, total }: { rows: TxnRow[]; total: number }) {
               {header && <div className="mt-1.5 mb-0.5 text-[11.5px] text-sheet-faint">{header}</div>}
               <Link
                 to={`/transactions?txn=${t.id}`}
-                className="-mx-2 grid h-[34px] grid-cols-[24px_1fr_auto_72px] items-center gap-2.5 px-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-200 hover:bg-white/[.04]"
+                className="-mx-2 grid h-[34px] rounded-md grid-cols-[24px_1fr_auto_72px] items-center gap-2.5 px-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-200 hover:bg-black/[.04]"
               >
-                <span className="grid size-6 place-items-center rounded-full bg-[#1C1E24] text-[11px] font-bold text-[#9A9CA4] shadow-[inset_0_0_0_.5px_rgba(255,255,255,.08)]">
+                <span className="grid size-6 place-items-center rounded-full bg-[#F1F0EE] text-[11px] font-bold text-[#5F6166] shadow-[inset_0_0_0_.5px_rgba(0,0,0,.06)]">
                   {t.merchant.charAt(0)}
                 </span>
                 <span className={`truncate ${t.excluded ? "text-sheet-faint line-through" : ""}`}>{t.merchant}</span>
@@ -155,7 +155,7 @@ export function Overview({ onImport }: { onImport: () => void }) {
         <MonthSwitch months={months} value={view.month} onChange={(m) => setParams({ month: m })} />
         <button
           onClick={onImport}
-          className="bg-[#F4F4F5] px-3.5 py-[7px] text-[12.5px] font-bold text-sheet shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-transform duration-200 active:scale-[.97]"
+          className="rounded-md bg-[#1B1C1F] px-3.5 py-[7px] text-[12.5px] font-bold text-sheet shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-transform duration-200 active:scale-[.97]"
         >
           Import statement
         </button>
@@ -164,9 +164,9 @@ export function Overview({ onImport }: { onImport: () => void }) {
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[30px] pt-3.5 pb-6">
         <div className="flex items-end justify-between gap-6">
           <div>
-            <h1 className="num text-[64px] leading-none font-medium tracking-[-.04em] text-[#F6F5F2]">
+            <h1 className="num text-[64px] leading-none font-medium tracking-[-.04em] text-[#1B1C1F]">
               {whole}
-              <small className="text-[30px] font-medium tracking-[-.02em] text-[#55575E]">.{cents}</small>
+              <small className="text-[30px] font-medium tracking-[-.02em] text-[#A3A4A8]">.{cents}</small>
             </h1>
             <p className="mt-3 text-sm text-sheet-muted">
               {view.isComplete ? `Spent in ${monthLong(view.month)}` : `Spent so far in ${monthLong(view.month)}`}
@@ -188,12 +188,12 @@ export function Overview({ onImport }: { onImport: () => void }) {
           </div>
           <div className="flex gap-4 pb-2 text-xs text-sheet-muted">
             <span className="flex items-center gap-1.5">
-              <i className="inline-block h-[1.75px] w-3.5 bg-[#F4F4F5]" />
+              <i className="inline-block h-[1.75px] w-3.5 bg-[#1B1C1F]" />
               {monthShort(view.month)}
             </span>
             {pace.previous && (
               <span className="flex items-center gap-1.5">
-                <i className="inline-block h-0.5 w-3.5 bg-[repeating-linear-gradient(90deg,#4A4C55_0_3px,transparent_3px_6px)]" />
+                <i className="inline-block h-0.5 w-3.5 bg-[repeating-linear-gradient(90deg,#B5B4B0_0_3px,transparent_3px_6px)]" />
                 {monthShort(prev)}
               </span>
             )}
@@ -225,11 +225,11 @@ export function Overview({ onImport }: { onImport: () => void }) {
                 <li key={c.categoryId ?? "none"}>
                   <Link
                     to={`/transactions?month=${view.month}&category=${c.categoryId ?? "none"}`}
-                    className="-mx-2 grid h-11 grid-cols-[28px_minmax(0,1fr)_64px_52px] items-center gap-3 px-2 text-[13px] font-medium transition-colors duration-200 hover:bg-white/[.04]"
+                    className="-mx-2 grid h-11 rounded-md grid-cols-[28px_minmax(0,1fr)_64px_52px] items-center gap-3 px-2 text-[13px] font-medium transition-colors duration-200 hover:bg-black/[.04]"
                   >
                     <CategoryIcon name={catName(c.categoryId)} />
                     <span className="h-[3px] overflow-hidden bg-track">
-                      <span className="cat-fill block h-full bg-[#F4F4F5]" style={{ width: barsIn ? `${(Math.max(0, c.cents) / topCat) * 100}%` : 0 }} />
+                      <span className="cat-fill block h-full bg-[#1B1C1F]" style={{ width: barsIn ? `${(Math.max(0, c.cents) / topCat) * 100}%` : 0 }} />
                     </span>
                     <span className="num text-right font-bold">{dollars(c.cents)}</span>
                     <Delta cents={c.deltaVsPrevSameDay} />

@@ -40,7 +40,7 @@ export function Rules() {
         </p>
 
         {pending !== undefined && pending > 0 && (
-          <div className="mt-5 flex items-center justify-between gap-4 bg-[#16171C] px-4 py-3 text-[13px] shadow-[inset_0_0_0_1px_#262830]">
+          <div className="mt-5 flex items-center justify-between gap-4 rounded-lg bg-white px-4 py-3 text-[13px] shadow-[inset_0_0_0_1px_#E3E2DF]">
             <span className="text-sheet-muted">Changed a rule? Re-apply rules to past transactions. Ones you categorized by hand stay as they are.</span>
             <button
               onClick={async () => {

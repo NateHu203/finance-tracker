@@ -13,7 +13,7 @@ const longDate = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Numb
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-[#1A1C21] py-2.5 text-sheet-muted">
+    <div className="flex items-center justify-between gap-4 border-b border-[#EFEEEB] py-2.5 text-sheet-muted">
       {label}
       <span className="min-w-0 text-right text-sheet-ink">{children}</span>
     </div>
@@ -30,7 +30,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
   if (!txn) return null;
 
   return (
-    <aside aria-label="Transaction details" className="flex w-[340px] shrink-0 flex-col overflow-y-auto border-l border-line bg-[#111216] px-5 pt-4 pb-6 text-[13px] animate-[drawer-in_.28s_var(--ease)]">
+    <aside aria-label="Transaction details" className="flex w-[340px] shrink-0 flex-col overflow-y-auto border-l border-line bg-white px-5 pt-4 pb-6 text-[13px] animate-[drawer-in_.28s_var(--ease)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-bold text-sheet-hi">{txn.merchant}</h2>
@@ -39,7 +39,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
           </p>
           {txn.excluded && <p className="mt-1 text-xs text-sheet-muted">{txn.excludeReason ?? "Excluded"} · not counted as spending</p>}
         </div>
-        <button aria-label="Close details" onClick={onClose} className="p-1 text-sheet-muted hover:text-sheet-ink">
+        <button aria-label="Close details" onClick={onClose} className="rounded-md p-1 text-sheet-muted hover:text-sheet-ink">
           <X size={16} aria-hidden />
         </button>
       </div>
@@ -55,11 +55,11 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
             {txn.accountName}
           </span>
         </Field>
-        <div className="border-b border-[#1A1C21] py-2.5 text-sheet-muted">
+        <div className="border-b border-[#EFEEEB] py-2.5 text-sheet-muted">
           Statement text
           <p className="mt-1.5 font-mono text-xs break-words text-sheet-ink">{txn.rawDesc}</p>
         </div>
-        <div className="border-b border-[#1A1C21] py-2.5 text-sheet-muted">
+        <div className="border-b border-[#EFEEEB] py-2.5 text-sheet-muted">
           {sources && sources.length > 1 ? "Found in" : "Source"}
           {sources?.map((s) => {
             const where = s.page ? `Page ${s.page}${s.line ? `, line ${s.line}` : ""}` : s.line ? `Line ${s.line}` : "";
@@ -68,7 +68,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
                 key={s.statementId}
                 aria-label={`Open ${s.fileName}${where ? `, ${where.toLowerCase()}` : ""}`}
                 onClick={() => openStatementFile(s.storedPath)}
-                className="mt-2 flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sheet-ink shadow-[inset_0_0_0_1px_#262830] transition-colors duration-150 hover:bg-white/[.04]"
+                className="mt-2 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sheet-ink shadow-[inset_0_0_0_1px_#E3E2DF] transition-colors duration-150 hover:bg-black/[.04]"
               >
                 <FileText size={18} strokeWidth={1.75} aria-hidden className="text-sheet-muted" />
                 <span className="min-w-0 flex-1">
@@ -80,7 +80,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
             );
           })}
         </div>
-        <label className="flex items-center justify-between border-b border-[#1A1C21] py-2.5 text-sheet-muted">
+        <label className="flex items-center justify-between border-b border-[#EFEEEB] py-2.5 text-sheet-muted">
           Counts as spending
           <input
             type="checkbox"
@@ -105,7 +105,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
             }}
             rows={3}
             placeholder="Add a note"
-            className="mt-1.5 block w-full resize-none bg-[#0C0D10] px-2.5 py-2 text-sheet-ink shadow-[inset_0_0_0_1px_#262830] outline-none placeholder:text-sheet-faint focus-visible:shadow-[inset_0_0_0_1px_#8EA2FF]"
+            className="mt-1.5 block w-full resize-none rounded-md bg-white px-2.5 py-2 text-sheet-ink shadow-[inset_0_0_0_1px_#E3E2DF] outline-none placeholder:text-sheet-faint focus-visible:shadow-[inset_0_0_0_1px_#3B5BDB]"
           />
         </label>
       </div>

@@ -5,14 +5,14 @@ export function FirstLaunch({ onChooseFile }: { onChooseFile: () => void }) {
   return (
     <div className="flex h-full flex-col p-7">
       <div data-tauri-drag-region className="h-6 shrink-0" />
-      <div className="grid flex-1 place-items-center border border-dashed border-[#2E3038]">
+      <div className="grid flex-1 place-items-center rounded-xl border border-dashed border-[#D9D8D4]">
         <div className="max-w-[380px] text-center">
           <FileUp size={28} strokeWidth={1.5} aria-hidden className="mx-auto text-sheet-muted" />
           <h1 className="mt-4 text-2xl font-bold tracking-[-.015em] text-sheet-hi">Drop your first statement here</h1>
           <p className="mt-2 text-sm text-sheet-muted">A Robinhood Gold card statement (PDF or CSV) or a Bank of America checking CSV.</p>
           <button
             onClick={onChooseFile}
-            className="mt-6 bg-[#F4F4F5] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97]"
+            className="mt-6 rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97]"
           >
             Choose file
           </button>

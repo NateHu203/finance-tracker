@@ -49,7 +49,7 @@ export function Statements({ onImport }: { onImport: () => void }) {
           </thead>
           <tbody>
             {rows?.map((s) => (
-              <tr key={s.id} onClick={() => navigate(`/transactions?statement=${s.id}`)} className="cursor-pointer transition-colors duration-150 hover:bg-white/[.03]">
+              <tr key={s.id} onClick={() => navigate(`/transactions?statement=${s.id}`)} className="cursor-pointer transition-colors duration-150 hover:bg-black/[.03]">
                 <th scope="row" className="max-w-[260px] truncate">{s.fileName}</th>
                 <td className="text-sheet-muted">{s.accountName}</td>
                 <td className="text-sheet-muted">{period(s, today)}</td>

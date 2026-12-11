@@ -21,7 +21,7 @@ function FilterSelect({ label, value, onChange, children }: { label: string; val
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 max-w-[180px] bg-[#16171C] px-2.5 text-[13px] text-sheet-ink shadow-[inset_0_0_0_1px_#262830] outline-none focus-visible:shadow-[inset_0_0_0_1px_#8EA2FF]"
+      className="h-9 max-w-[180px] rounded-md bg-white px-2.5 text-[13px] text-sheet-ink shadow-[inset_0_0_0_1px_#E3E2DF] outline-none focus-visible:shadow-[inset_0_0_0_1px_#3B5BDB]"
     >
       {children}
     </select>
@@ -76,7 +76,7 @@ export function Transactions() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search merchants, amounts…"
-              className="h-9 w-full bg-[#16171C] pr-2.5 pl-8 text-[13px] text-sheet-ink shadow-[inset_0_0_0_1px_#262830] outline-none placeholder:text-sheet-faint focus-visible:shadow-[inset_0_0_0_1px_#8EA2FF]"
+              className="h-9 w-full rounded-md bg-white pr-2.5 pl-8 text-[13px] text-sheet-ink shadow-[inset_0_0_0_1px_#E3E2DF] outline-none placeholder:text-sheet-faint focus-visible:shadow-[inset_0_0_0_1px_#3B5BDB]"
             />
           </label>
           <FilterSelect label="Month" value={params.get("month") ?? ""} onChange={(v) => set("month", v)}>
@@ -109,7 +109,7 @@ export function Transactions() {
         <ul aria-label="Transactions" className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
           {groups.map((g) => (
             <li key={g.day}>
-              <div className="mt-3.5 mb-0.5 flex items-center justify-between border-t border-[#26282F] bg-[#15161B] px-2.5 py-2 text-[13px] font-bold text-sheet-ink">
+              <div className="mt-3.5 mb-0.5 flex items-center justify-between rounded-md bg-[#F7F6F4] px-2.5 py-2 text-[13px] font-bold text-sheet-ink">
                 <span>{dayHeader(g.day, today)}</span>
                 <span className="num">{formatCents(spent(g.rows))}</span>
               </div>
@@ -117,9 +117,9 @@ export function Transactions() {
                 {g.rows.map((r) => (
                   <li
                     key={r.id}
-                    className={`grid h-[46px] grid-cols-[28px_minmax(0,1fr)_auto_24px_96px] items-center gap-3 border-b border-[#16171B] px-2.5 text-sm transition-colors duration-150 hover:bg-white/[.03] ${openId === r.id ? "bg-white/[.03]" : ""}`}
+                    className={`grid h-[46px] rounded-md grid-cols-[28px_minmax(0,1fr)_auto_24px_96px] items-center gap-3 border-b border-[#EFEEEB] px-2.5 text-sm transition-colors duration-150 hover:bg-black/[.03] ${openId === r.id ? "bg-black/[.03]" : ""}`}
                   >
-                    <span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#1C1E24] text-[11px] font-bold text-[#9A9CA4]">
+                    <span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#F1F0EE] text-[11px] font-bold text-[#5F6166]">
                       {r.merchant.charAt(0)}
                     </span>
                     <Link

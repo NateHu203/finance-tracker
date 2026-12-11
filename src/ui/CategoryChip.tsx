@@ -12,7 +12,7 @@ export function CategoryChip({ txn }: { txn: TxnRow }) {
   const [open, setOpen] = useState(false);
 
   if (txn.excluded) {
-    return <span className="bg-[#1C1E24] px-2.5 py-[3px] text-xs text-sheet-faint">Excluded</span>;
+    return <span className="rounded-md bg-[#F1F0EE] px-2.5 py-[3px] text-xs text-sheet-faint">Excluded</span>;
   }
 
   const apply = async (categoryId: number, always: boolean) => {
@@ -31,7 +31,7 @@ export function CategoryChip({ txn }: { txn: TxnRow }) {
             e.stopPropagation();
             setOpen((o) => !o);
           }}
-          className="inline-flex items-center gap-1 bg-[#1C1E24] px-2.5 py-[3px] text-xs whitespace-nowrap text-sheet-muted transition-colors duration-150 hover:text-sheet-ink"
+          className="inline-flex items-center gap-1 rounded-md bg-[#F1F0EE] px-2.5 py-[3px] text-xs whitespace-nowrap text-sheet-muted transition-colors duration-150 hover:text-sheet-ink"
         >
           {txn.categoryName}
           <ChevronDown size={12} aria-hidden className="opacity-60" />
@@ -44,7 +44,7 @@ export function CategoryChip({ txn }: { txn: TxnRow }) {
             e.stopPropagation();
             setOpen((o) => !o);
           }}
-          className="inline-flex items-center gap-1 px-2 py-[3px] text-xs whitespace-nowrap text-sheet-ink shadow-[inset_0_0_0_1px_#3A3C44] transition-colors duration-150 hover:bg-white/[.06]"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-[3px] text-xs whitespace-nowrap text-sheet-ink shadow-[inset_0_0_0_1px_#C9C8C4] transition-colors duration-150 hover:bg-black/[.06]"
         >
           <Plus size={12} aria-hidden />
           Categorize
