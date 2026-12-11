@@ -85,35 +85,53 @@ export async function undoImport(db: Db, statementId: number): Promise<{ deleted
  * Returns how many rows changed category. A matching exclude rule also turns
  * the row into an excluded payment/transfer.
  */
+type RuleUpdate =
+  | { id: number; exclude: true; kind: string; reason: string }
+  | { id: number; exclude: false; categoryId: number | null };
+
+/** What re-applying the rules would change; rows categorized by hand are left out. */
+async function planReapply(db: Db): Promise<RuleUpdate[]> {
+  const rules = await loadRules(db);
+  const rows = await db.all<{ id: number; raw_desc: string; amount_cents: number; kind: AccountKind; category_id: number | null; excluded: number }>(
+    `SELECT t.id, t.raw_desc, t.amount_cents, a.kind, t.category_id, t.excluded
+     FROM txns t JOIN accounts a ON a.id = t.account_id WHERE t.category_source <> 'manual'`,
+  );
+  const cats = await categoryIdByName(db);
+  const out: RuleUpdate[] = [];
+  for (const r of rows) {
+    const rule = pickRule(r.raw_desc, rules);
+    const k = classifyKind(r.amount_cents, r.kind, rule);
+    if (rule?.exclude && !r.excluded) {
+      out.push({ id: r.id, exclude: true, kind: k.kind, reason: k.reason ?? "Excluded" });
+      continue;
+    }
+    if (r.excluded) continue;
+    const name = rule?.categoryName ?? (r.kind === "checking" && k.kind === "charge" ? "Other" : null);
+    const categoryId = name ? cats.get(name) ?? null : null;
+    if (categoryId !== r.category_id) out.push({ id: r.id, exclude: false, categoryId });
+  }
+  return out;
+}
+
+/** How many transactions "Re-categorize" would change. */
+export async function pendingRecategorize(db: Db): Promise<number> {
+  return (await planReapply(db)).length;
+}
+
 export async function reapplyRules(db: Db): Promise<number> {
   return db.tx(async () => {
-    const rules = await loadRules(db);
-    const rows = await db.all<{ id: number; raw_desc: string; amount_cents: number; kind: AccountKind; category_id: number | null; excluded: number }>(
-      `SELECT t.id, t.raw_desc, t.amount_cents, a.kind, t.category_id, t.excluded
-       FROM txns t JOIN accounts a ON a.id = t.account_id WHERE t.category_source <> 'manual'`,
-    );
-    const cats = await categoryIdByName(db);
-    let changed = 0;
-    for (const r of rows) {
-      const rule = pickRule(r.raw_desc, rules);
-      const k = classifyKind(r.amount_cents, r.kind, rule);
-      if (rule?.exclude && !r.excluded) {
-        await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, category_id = NULL, category_source = 'none' WHERE id = ?", [k.kind, k.reason, r.id]);
-        changed++;
-        continue;
+    const updates = await planReapply(db);
+    for (const u of updates) {
+      if (u.exclude) {
+        await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, category_id = NULL, category_source = 'none' WHERE id = ?", [u.kind, u.reason, u.id]);
+      } else {
+        await db.exec("UPDATE txns SET category_id = ?, category_source = ? WHERE id = ?", [u.categoryId, u.categoryId ? "rule" : "none", u.id]);
       }
-      if (r.excluded) continue;
-      const name = rule?.categoryName ?? (r.kind === "checking" && k.kind === "charge" ? "Other" : null);
-      const categoryId = name ? cats.get(name) ?? null : null;
-      if (categoryId === r.category_id) continue;
-      await db.exec("UPDATE txns SET category_id = ?, category_source = ? WHERE id = ?", [categoryId, categoryId ? "rule" : "none", r.id]);
-      changed++;
     }
-    return changed;
+    return updates.length;
   });
 }
 
-/** Manual category change. With alsoCreateRule, the merchant always goes to this category from now on. */
 export async function setCategory(db: Db, txnId: number, categoryId: number, alsoCreateRule: boolean): Promise<void> {
   await db.exec("UPDATE txns SET category_id = ?, category_source = 'manual' WHERE id = ?", [categoryId, txnId]);
   if (!alsoCreateRule) return;

@@ -1,7 +1,9 @@
 import type { ExistingTxn } from "@/core/dedupe";
 import type { Account, AccountName, Category, Rule, Statement, Txn } from "@/core/types";
 import type { Spend } from "@/core/stats";
-import type { Db } from "./db";
+import { now, type Db } from "./db";
+import { matchForm } from "@/core/merchant";
+import { pickRule } from "@/core/rules";
 
 export async function loadRules(db: Db): Promise<Rule[]> {
   const rows = await db.all<{ id: number; pattern: string; category_id: number | null; name: string | null; exclude: number; source: Rule["source"] }>(
@@ -134,5 +136,70 @@ export async function listStatements(db: Db): Promise<StatementRow[]> {
        st.period_start AS periodStart, st.period_end AS periodEnd, st.imported_at AS importedAt, a.name AS accountName,
        (SELECT count(*) FROM txn_sources s WHERE s.statement_id = st.id) AS txnCount
      FROM statements st JOIN accounts a ON a.id = st.account_id ORDER BY st.period_end DESC, st.id DESC`,
+  );
+}
+
+export async function renameCategory(db: Db, id: number, name: string): Promise<void> {
+  await db.exec("UPDATE categories SET name = ? WHERE id = ?", [name.trim(), id]);
+}
+
+/** Moves every transaction and rule from one category to another, then deletes the first. */
+export async function mergeCategory(db: Db, fromId: number, intoId: number): Promise<void> {
+  if (fromId === intoId) return;
+  await db.tx(async () => {
+    await db.exec("UPDATE txns SET category_id = ? WHERE category_id = ?", [intoId, fromId]);
+    await db.exec("UPDATE rules SET category_id = ? WHERE category_id = ?", [intoId, fromId]);
+    await db.exec("DELETE FROM categories WHERE id = ?", [fromId]);
+  });
+}
+
+export interface RuleRow extends Rule { matches: number }
+
+/** Every rule with how many transactions it is the winning rule for. */
+export async function listRules(db: Db): Promise<RuleRow[]> {
+  const rules = await loadRules(db);
+  const txns = await db.all<{ raw_desc: string }>("SELECT raw_desc FROM txns");
+  const counts = new Map<number, number>();
+  for (const t of txns) {
+    const r = pickRule(t.raw_desc, rules);
+    if (r) counts.set(r.id, (counts.get(r.id) ?? 0) + 1);
+  }
+  return rules
+    .map((r) => ({ ...r, matches: counts.get(r.id) ?? 0 }))
+    .sort((a, b) => (a.source === b.source ? b.matches - a.matches || a.pattern.localeCompare(b.pattern) : a.source === "user" ? -1 : 1));
+}
+
+/** A rule of your own: send transactions whose text contains `pattern` to a category, or exclude them. */
+export async function upsertRule(db: Db, pattern: string, target: { categoryId: number } | { exclude: true }): Promise<void> {
+  const clean = matchForm(pattern);
+  const categoryId = "categoryId" in target ? target.categoryId : null;
+  await db.exec(
+    `INSERT INTO rules(pattern, category_id, exclude, source, created_at) VALUES (?, ?, ?, 'user', ?)
+     ON CONFLICT(pattern, source) DO UPDATE SET category_id = excluded.category_id, exclude = excluded.exclude`,
+    [clean, categoryId, categoryId ? 0 : 1, now()],
+  );
+}
+
+export async function deleteRule(db: Db, id: number): Promise<void> {
+  await db.exec("DELETE FROM rules WHERE id = ? AND source = 'user'", [id]);
+}
+
+/** How many transactions undoing this import would remove (those found in no other file). */
+export async function soleSourceCount(db: Db, statementId: number): Promise<number> {
+  const [r] = await db.all<{ n: number }>(
+    `SELECT count(*) n FROM txn_sources s WHERE s.statement_id = ?
+     AND NOT EXISTS (SELECT 1 FROM txn_sources o WHERE o.txn_id = s.txn_id AND o.statement_id <> s.statement_id)`,
+    [statementId],
+  );
+  return r.n;
+}
+
+/** Where a category's money went in a month: one row per merchant. */
+export async function categoryMerchants(db: Db, categoryId: number | null, month: string) {
+  return db.all<{ merchant: string; visits: number; cents: number }>(
+    `SELECT merchant, count(*) visits, sum(amount_cents) cents FROM txns
+     WHERE excluded = 0 AND txn_date LIKE ? AND ${categoryId === null ? "category_id IS NULL" : "category_id = ?"}
+     GROUP BY merchant ORDER BY cents DESC`,
+    categoryId === null ? [`${month}-%`] : [`${month}-%`, categoryId],
   );
 }

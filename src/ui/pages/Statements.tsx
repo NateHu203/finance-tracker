@@ -1,3 +1,105 @@
-export function Statements(_: { onImport: () => void }) {
-  return <h1 className="p-8 text-2xl font-bold">Statements</h1>;
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { undoImport } from "@/db/importer";
+import { listStatements, soleSourceCount, type StatementRow } from "@/db/repo";
+import { useData, useQuery } from "../data";
+import { Modal, PageHeader, primaryButton, quietButton, RowMenu, table } from "../kit";
+import { openStatementFile, removeStatementFile } from "../platform";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const short = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3)} ${Number(iso.slice(8, 10))}`;
+const lastDay = (iso: string) => new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).getUTCDate();
+
+/** "November 2026" for a whole month, "Dec 1 – 10 (so far)" for a partial one. */
+function period(s: StatementRow, today: string): string {
+  const soFar = s.periodEnd.slice(0, 7) === today.slice(0, 7) ? " (so far)" : "";
+  if (s.periodStart === s.periodEnd) return short(s.periodStart) + soFar;
+  const sameMonth = s.periodStart.slice(0, 7) === s.periodEnd.slice(0, 7);
+  if (sameMonth && Number(s.periodStart.slice(8)) <= 3 && Number(s.periodEnd.slice(8)) >= lastDay(s.periodEnd) - 3) {
+    return `${MONTHS[Number(s.periodEnd.slice(5, 7)) - 1]} ${s.periodEnd.slice(0, 4)}`;
+  }
+  if (sameMonth) return `${short(s.periodStart)} – ${Number(s.periodEnd.slice(8))}${soFar}`;
+  return `${short(s.periodStart)} – ${short(s.periodEnd)}`;
+}
+
+export function Statements({ onImport }: { onImport: () => void }) {
+  const { db, today, changed } = useData();
+  const navigate = useNavigate();
+  const rows = useQuery(listStatements, []);
+  const [menu, setMenu] = useState<number | null>(null);
+  const [undo, setUndo] = useState<{ s: StatementRow; n: number } | null>(null);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <PageHeader title="Statements">
+        <button onClick={onImport} className={primaryButton}>Import statement</button>
+      </PageHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
+        <p className="mt-1 text-[13px] text-sheet-muted">Every statement you've imported. Each transaction remembers which file and line it came from.</p>
+        <table className={`${table} mt-5`}>
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Account</th>
+              <th scope="col">Period</th>
+              <th scope="col" className="!text-right">Transactions</th>
+              <th scope="col" className="!text-right">Imported</th>
+              <th scope="col" className="w-10"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows?.map((s) => (
+              <tr key={s.id} onClick={() => navigate(`/transactions?statement=${s.id}`)} className="cursor-pointer transition-colors duration-150 hover:bg-white/[.03]">
+                <th scope="row" className="max-w-[260px] truncate">{s.fileName}</th>
+                <td className="text-sheet-muted">{s.accountName}</td>
+                <td className="text-sheet-muted">{period(s, today)}</td>
+                <td className="num text-right">{s.txnCount}</td>
+                <td className="text-right text-sheet-muted">{short(s.importedAt)}</td>
+                <td className="text-right" onClick={(e) => e.stopPropagation()}>
+                  <RowMenu label={`Actions for ${s.fileName}`} open={menu === s.id} onOpen={() => setMenu(s.id)} onClose={() => setMenu(null)}>
+                    <button role="menuitem" onClick={() => navigate(`/transactions?statement=${s.id}`)}>View {s.txnCount} transactions</button>
+                    <button role="menuitem" onClick={() => { setMenu(null); openStatementFile(s.storedPath); }}>Open original file</button>
+                    <button
+                      role="menuitem"
+                      onClick={async () => {
+                        setMenu(null);
+                        setUndo({ s, n: await soleSourceCount(db, s.id) });
+                      }}
+                    >
+                      Undo this import…
+                    </button>
+                  </RowMenu>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows?.length === 0 && <p className="mt-8 text-sm text-sheet-muted">No statements yet. Drop one anywhere in this window.</p>}
+      </div>
+
+      {undo && (
+        <Modal label={`Undo import of ${undo.s.fileName}`} alert onClose={() => setUndo(null)}>
+          <h2 className="font-bold text-sheet-hi">Undo import of {undo.s.fileName}</h2>
+          <p className="mt-2 text-[13px] text-sheet-muted">
+            Remove {undo.n} {undo.n === 1 ? "transaction" : "transactions"} that came only from this file?
+            {undo.s.txnCount > undo.n && ` The other ${undo.s.txnCount - undo.n} also appear in another statement and stay.`}
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <button onClick={() => setUndo(null)} className={quietButton}>Cancel</button>
+            <button
+              onClick={async () => {
+                await undoImport(db, undo.s.id);
+                await removeStatementFile(undo.s.storedPath);
+                setUndo(null);
+                changed();
+              }}
+              className={primaryButton}
+            >
+              Undo import
+            </button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
 }
