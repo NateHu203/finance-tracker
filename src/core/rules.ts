@@ -1,5 +1,5 @@
 import { matchForm } from "./merchant";
-import type { Rule } from "./types";
+import type { AccountKind, Rule, TxnKind } from "./types";
 
 /** Longest matching pattern wins; on a tie a user rule beats a builtin. */
 export function pickRule(raw: string, rules: Rule[]): Rule | null {
@@ -15,4 +15,25 @@ export function pickRule(raw: string, rules: Rule[]): Rule | null {
     }
   }
   return best;
+}
+
+export interface KindResult {
+  kind: TxnKind;
+  excluded: boolean;
+  reason: string | null;
+}
+
+/** Spec 5.4: payments, transfers and checking income never count; card credits are refunds that offset. */
+export function classifyKind(amountCents: number, account: AccountKind, rule: Rule | null): KindResult {
+  if (rule?.exclude) {
+    return account === "credit_card"
+      ? { kind: "payment", excluded: true, reason: "Card payment" }
+      : { kind: "transfer", excluded: true, reason: "Transfer" };
+  }
+  if (amountCents < 0) {
+    return account === "checking"
+      ? { kind: "income", excluded: true, reason: "Income" }
+      : { kind: "refund", excluded: false, reason: null };
+  }
+  return { kind: "charge", excluded: false, reason: null };
 }
