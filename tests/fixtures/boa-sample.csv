@@ -1,0 +1,14 @@
+Description,,Summary Amt.
+Beginning balance as of 11/01/2026,,"4,210.55"
+Total credits,,"2,540.00"
+Total debits,,"-1,033.45"
+Ending balance as of 11/30/2026,,"5,717.10"
+
+Date,Description,Amount,Running Bal.
+11/01/2026,Beginning balance as of 11/01/2026,,"4,210.55"
+11/03/2026,"ACME CORP DES:PAYROLL ID:XXXXX12 INDN:DOE,J CO ID:XXXXX PPD","2,500.00","6,710.55"
+11/05/2026,"CHECKCARD 1104 TRADER JOE'S #552 OAKLAND CA","-23.45","6,687.10"
+11/09/2026,"Zelle payment to ALEX R Conf# abc123","-150.00","6,537.10"
+11/12/2026,"BKOFAMERICA ATM 11/12 #000123 WITHDRWL OAKLAND","-60.00","6,477.10"
+11/18/2026,"ROBINHOOD CARD PAYMENT DES:PAYMENT ID:XXXXX","-800.00","5,677.10"
+11/22/2026,"Zelle payment from SAM K Conf# def456","40.00","5,717.10"
