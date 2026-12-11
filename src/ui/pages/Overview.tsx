@@ -1,3 +1,246 @@
-export function Overview(_: { onImport: () => void }) {
-  return <div className="p-8" />;
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { formatCents } from "@/core/money";
+import { categoryTotals, dailyTotals, monthsWithData, paceSeries, pickOverviewMonth, prevMonth } from "@/core/stats";
+import { listCategories, recentTxns, spendRows, type TxnRow } from "@/db/repo";
+import { CategoryIcon } from "../categoryIcon";
+import { PaceChart } from "../charts/PaceChart";
+import { useData, useQuery } from "../data";
+
+const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthLong = (m: string) => MONTH_LONG[Number(m.slice(5, 7)) - 1];
+const monthShort = (m: string) => monthLong(m).slice(0, 3);
+const dayLabel = (iso: string) => `${monthShort(iso)} ${Number(iso.slice(8, 10))}`;
+const dollars = (c: number) => formatCents(Math.round(c / 100) * 100).replace(/\.00$/, "");
+const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Counts the hero number up once when the screen opens. */
+function useCountUp(target: number, key: string) {
+  const [shown, setShown] = useState(target);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!first.current || reduceMotion() || typeof requestAnimationFrame === "undefined" || import.meta.env.MODE === "test") {
+      setShown(target);
+      return;
+    }
+    first.current = false;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / 1300);
+      setShown(Math.round(target * (1 - Math.pow(1 - p, 4))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, key]);
+  return shown;
+}
+
+function MonthSwitch({ months, value, onChange }: { months: string[]; value: string; onChange: (m: string) => void }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number }>();
+  useLayoutEffect(() => {
+    const el = wrap.current?.querySelector<HTMLButtonElement>(`[data-month="${value}"]`);
+    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [value, months.join()]);
+  return (
+    <div ref={wrap} role="radiogroup" aria-label="Month" className="relative flex bg-[#1A1C21] p-0.5 text-[12.5px]">
+      {pill && (
+        <span
+          aria-hidden
+          className="absolute top-0.5 bottom-0.5 bg-[#2A2C33] shadow-[inset_0_1px_0_rgba(255,255,255,.08)] transition-[left,width] duration-[450ms] ease-[var(--ease)]"
+          style={pill}
+        />
+      )}
+      {months.map((m) => (
+        <button
+          key={m}
+          data-month={m}
+          role="radio"
+          aria-checked={m === value}
+          onClick={() => onChange(m)}
+          className={`relative z-10 px-3.5 py-[5px] font-medium transition-colors duration-300 ${m === value ? "text-white" : "text-sheet-muted hover:text-sheet-ink"}`}
+        >
+          {monthShort(m)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Delta({ cents }: { cents: number | null }) {
+  if (cents === null) return <span />;
+  if (Math.abs(cents) < 100) return <span className="num text-right text-xs text-sheet-faint">Same</span>;
+  return (
+    <span className="num text-right text-xs font-bold" style={{ color: cents > 0 ? "var(--over)" : "var(--under)" }}>
+      {cents > 0 ? "+" : "−"}
+      {dollars(Math.abs(cents))}
+    </span>
+  );
+}
+
+function RecentList({ rows, total }: { rows: TxnRow[]; total: number }) {
+  let lastDay = "";
+  return (
+    <section className="min-w-0">
+      <h2 className="mb-2 flex justify-between text-sm font-bold text-sheet-ink">
+        Recent
+        <Link to="/transactions" className="font-medium text-sheet-faint hover:text-sheet-ink">
+          All {total}
+        </Link>
+      </h2>
+      <ul>
+        {rows.map((t) => {
+          const header = t.txnDate !== lastDay ? dayLabel(t.txnDate) : null;
+          lastDay = t.txnDate;
+          return (
+            <li key={t.id}>
+              {header && <div className="mt-1.5 mb-0.5 text-[11.5px] text-sheet-faint">{header}</div>}
+              <Link
+                to={`/transactions?txn=${t.id}`}
+                className="-mx-2 grid h-[34px] grid-cols-[24px_1fr_auto_72px] items-center gap-2.5 px-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-200 hover:bg-white/[.04]"
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-[#1C1E24] text-[11px] font-bold text-[#9A9CA4] shadow-[inset_0_0_0_.5px_rgba(255,255,255,.08)]">
+                  {t.merchant.charAt(0)}
+                </span>
+                <span className={`truncate ${t.excluded ? "text-sheet-faint line-through" : ""}`}>{t.merchant}</span>
+                <span className="text-[11.5px] text-sheet-muted">{t.excluded ? "Excluded" : t.categoryName ?? "Uncategorized"}</span>
+                <span className="num text-right font-bold">{t.amountCents < 0 ? `+${formatCents(-t.amountCents)}` : formatCents(t.amountCents)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function Overview({ onImport }: { onImport: () => void }) {
+  const { today } = useData();
+  const [params, setParams] = useSearchParams();
+  const spend = useQuery(spendRows, []);
+  const cats = useQuery(listCategories, []);
+  const view = spend ? pickOverviewMonth(spend, today, params.get("month") ?? undefined) : undefined;
+  const month = view?.month ?? "";
+  const recent = useQuery((db) => (month ? recentTxns(db, month, 6) : Promise.resolve([])), [month]);
+  const totalCount = useQuery(async (db) => (await db.all<{ n: number }>("SELECT count(*) n FROM txns"))[0].n, []);
+
+  const pace = view && spend ? paceSeries(spend, view.month, view.asOf) : null;
+  const total = pace?.current[pace.current.length - 1] ?? 0;
+  const shown = useCountUp(total, month);
+  const [barsIn, setBarsIn] = useState(reduceMotion());
+  useEffect(() => {
+    const t = setTimeout(() => setBarsIn(true), 500);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!view || !spend || !pace) return null;
+
+  const asOfDay = Number(view.asOf.slice(8, 10));
+  const prev = prevMonth(view.month);
+  const prevAtDay = pace.previous ? pace.previous[Math.min(asOfDay, pace.previous.length) - 1] : null;
+  const diff = prevAtDay === null ? null : total - prevAtDay;
+  const byCat = categoryTotals(spend, view.month, view.asOf);
+  const topCat = Math.max(1, ...byCat.map((c) => c.cents));
+  const catName = (id: number | null) => cats?.find((c) => c.id === id)?.name ?? null;
+  const months = monthsWithData(spend).slice(-4);
+  const dataThrough = !view.isComplete && view.asOf < today;
+
+  const [whole, cents] = formatCents(shown).split(".");
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <div data-tauri-drag-region className="flex h-[54px] shrink-0 items-center justify-between px-7">
+        <MonthSwitch months={months} value={view.month} onChange={(m) => setParams({ month: m })} />
+        <button
+          onClick={onImport}
+          className="bg-[#F4F4F5] px-3.5 py-[7px] text-[12.5px] font-bold text-sheet shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-transform duration-200 active:scale-[.97]"
+        >
+          Import statement
+        </button>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[30px] pt-3.5 pb-6">
+        <div className="flex items-end justify-between gap-6">
+          <div>
+            <h1 className="num text-[64px] leading-none font-medium tracking-[-.04em] text-[#F6F5F2]">
+              {whole}
+              <small className="text-[30px] font-medium tracking-[-.02em] text-[#55575E]">.{cents}</small>
+            </h1>
+            <p className="mt-3 text-sm text-sheet-muted">
+              {view.isComplete ? `Spent in ${monthLong(view.month)}` : `Spent so far in ${monthLong(view.month)}`}
+              {diff === null ? (
+                <>. <span>Import two or more months to compare.</span></>
+              ) : Math.abs(diff) < 100 ? (
+                <>, the same as {view.isComplete ? monthLong(prev) : `this point in ${monthLong(prev)}`}</>
+              ) : (
+                <>
+                  ,{" "}
+                  <span className="num font-bold" style={{ color: diff > 0 ? "var(--over)" : "var(--under)" }}>
+                    {dollars(Math.abs(diff))} {diff > 0 ? "more" : "less"}
+                  </span>{" "}
+                  than {view.isComplete ? monthLong(prev) : `this point in ${monthLong(prev)}`}
+                </>
+              )}
+              {dataThrough && <> · Data through {dayLabel(view.asOf)}</>}
+            </p>
+          </div>
+          <div className="flex gap-4 pb-2 text-xs text-sheet-muted">
+            <span className="flex items-center gap-1.5">
+              <i className="inline-block h-[1.75px] w-3.5 bg-[#F4F4F5]" />
+              {monthShort(view.month)}
+            </span>
+            {pace.previous && (
+              <span className="flex items-center gap-1.5">
+                <i className="inline-block h-0.5 w-3.5 bg-[repeating-linear-gradient(90deg,#4A4C55_0_3px,transparent_3px_6px)]" />
+                {monthShort(prev)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <PaceChart
+            key={view.month}
+            month={view.month}
+            asOfDay={asOfDay}
+            showToday={!view.isComplete}
+            current={pace.current}
+            previous={pace.previous}
+            daily={dailyTotals(spend, view.month, view.asOf)}
+            currentName={monthShort(view.month)}
+            previousName={monthShort(prev)}
+          />
+        </div>
+
+        <div className="relative mt-[22px] grid grid-cols-[1fr_1.05fr] gap-7 border-t border-line pt-[18px]">
+          <section className="min-w-0">
+            <h2 className="mb-2 flex justify-between text-sm font-bold text-sheet-ink">
+              By category
+              <span className="font-medium text-sheet-faint">{pace.previous ? `vs. ${monthShort(prev)} ${view.isComplete ? "" : `1–${asOfDay}`}` : ""}</span>
+            </h2>
+            <ul aria-label="By category">
+              {byCat.map((c) => (
+                <li key={c.categoryId ?? "none"}>
+                  <Link
+                    to={`/transactions?month=${view.month}&category=${c.categoryId ?? "none"}`}
+                    className="-mx-2 grid h-11 grid-cols-[28px_minmax(0,1fr)_64px_52px] items-center gap-3 px-2 text-[13px] font-medium transition-colors duration-200 hover:bg-white/[.04]"
+                  >
+                    <CategoryIcon name={catName(c.categoryId)} />
+                    <span className="h-[3px] overflow-hidden bg-track">
+                      <span className="cat-fill block h-full bg-[#F4F4F5]" style={{ width: barsIn ? `${(Math.max(0, c.cents) / topCat) * 100}%` : 0 }} />
+                    </span>
+                    <span className="num text-right font-bold">{dollars(c.cents)}</span>
+                    <Delta cents={c.deltaVsPrevSameDay} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <RecentList rows={recent ?? []} total={totalCount ?? 0} />
+        </div>
+      </div>
+    </div>
+  );
 }
