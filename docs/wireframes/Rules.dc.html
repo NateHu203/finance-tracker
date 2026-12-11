@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rules</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC",system-ui,sans-serif;color:#1B1C1F}
+a{color:#5F6166;text-decoration:none}a:hover{color:#1B1C1F}
+.nv{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius: 0;font-size:14px;min-height:36px;box-sizing:border-box}
+.nv.on{background:#fff;color:#1B1C1F;font-weight:600;box-shadow:0 0 0 1px #E3E2DF}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{height:46px;border-bottom:1px solid #F1F0EE;padding:0 10px}
+.t thead th{height:34px;font-size:12px;font-weight:400;color:#6E7076;border-bottom:1px solid #E3E2DF}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; display: flex; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #E3E2DF">
+  <nav aria-label="Main navigation" style="width: 210px; flex: none; background: #F1F0EE; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+    <div style="display: flex; gap: 7px; padding: 2px 6px 18px" aria-hidden="true"><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span></div>
+    <a class="nv" href="Main.dc.html">Overview</a>
+    <a class="nv" href="Transactions.dc.html">Transactions <span style="font-size: 12px">214</span></a>
+    <a class="nv" href="Categories.dc.html">Categories</a>
+    <a class="nv on" href="Rules.dc.html">Rules</a>
+    <a class="nv" href="Statements.dc.html">Statements</a>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 20px 28px; display: flex; flex-direction: column">
+    <div style="display: flex; gap: 10px; align-items: center">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600; flex: 1">Rules</h1>
+      <label style="display: flex"><span style="position: absolute; left: -9999px">Search rules</span><input placeholder="Search…" style="font: inherit; font-size: 13px; width: 220px; height: 36px; border: 0; box-shadow: inset 0 0 0 1px #E3E2DF; border-radius: 0; padding: 0 12px"></label>
+      <button style="font: inherit; font-size: 13px; height: 36px; border: 0; border-radius: 0; padding: 0 14px; background: #1B1C1F; color: #fff">＋ New rule</button>
+    </div>
+    <p style="margin: 12px 0 18px; font-size: 14px; color: #5F6166; line-height: 1.6">If a merchant name contains the text on the left, it goes to the category on the right. More specific rules win. Checking “Always use this” when you change a category on Transactions adds a rule here too.</p>
+
+    <table class="t">
+      <thead><tr><th scope="col" style="width: 42%; text-align: left">Merchant contains</th><th scope="col" style="width: 18%; text-align: left">Category</th><th scope="col" style="width: 16%; text-align: left">Source</th><th scope="col" style="width: 16%; text-align: right">Matches</th><th scope="col" style="width: 8%; text-align: right"><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row" style="text-align: left; font-weight: 400"><code style="font-family: inherit; font-size: 13px; background: #F1F0EE; padding: 3px 8px; border-radius: 0">BLUE BOTTLE</code></th><td><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Dining</span></td><td style="color: #5F6166">You</td><td style="text-align: right; color: #5F6166">14×</td><td style="text-align: right"><button aria-label="More actions" style="font: inherit; border: 0; background: transparent; color: #5F6166; padding: 6px 8px">⋯</button></td></tr>
+        <tr><th scope="row" style="text-align: left; font-weight: 400"><code style="font-family: inherit; font-size: 13px; background: #F1F0EE; padding: 3px 8px; border-radius: 0">UBER EATS</code></th><td><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Dining</span></td><td style="color: #5F6166">You</td><td style="text-align: right; color: #5F6166">6×</td><td style="text-align: right"><button aria-label="More actions" style="font: inherit; border: 0; background: transparent; color: #5F6166; padding: 6px 8px">⋯</button></td></tr>
+        <tr><th scope="row" style="text-align: left; font-weight: 400"><code style="font-family: inherit; font-size: 13px; background: #F1F0EE; padding: 3px 8px; border-radius: 0">UBER</code></th><td><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Transport</span></td><td style="color: #5F6166">Built-in</td><td style="text-align: right; color: #5F6166">22×</td><td style="text-align: right"><button aria-label="More actions" style="font: inherit; border: 0; background: transparent; color: #5F6166; padding: 6px 8px">⋯</button></td></tr>
+        <tr><th scope="row" style="text-align: left; font-weight: 400"><code style="font-family: inherit; font-size: 13px; background: #F1F0EE; padding: 3px 8px; border-radius: 0">TRADER JOE</code></th><td><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Household</span></td><td style="color: #5F6166">Built-in</td><td style="text-align: right; color: #5F6166">9×</td><td style="text-align: right"><button aria-label="More actions" style="font: inherit; border: 0; background: transparent; color: #5F6166; padding: 6px 8px">⋯</button></td></tr>
+        <tr><th scope="row" style="text-align: left; font-weight: 400"><code style="font-family: inherit; font-size: 13px; background: #F1F0EE; padding: 3px 8px; border-radius: 0">PAYMENT THANK YOU</code></th><td><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #fff; box-shadow: inset 0 0 0 1px #C9C8C4; color: #5F6166">Excluded</span></td><td style="color: #5F6166">Built-in</td><td style="text-align: right; color: #5F6166">3×</td><td style="text-align: right"><button aria-label="More actions" style="font: inherit; border: 0; background: transparent; color: #5F6166; padding: 6px 8px">⋯</button></td></tr>
+        <tr><th scope="row" style="text-align: left; font-weight: 400"><code style="font-family: inherit; font-size: 13px; background: #F1F0EE; padding: 3px 8px; border-radius: 0">SPOTIFY</code></th><td><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Subscriptions</span></td><td style="color: #5F6166">Built-in</td><td style="text-align: right; color: #5F6166">1×</td><td style="text-align: right"><button aria-label="More actions" style="font: inherit; border: 0; background: transparent; color: #5F6166; padding: 6px 8px">⋯</button></td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; background: #F7F6F4; border-radius: 0; padding: 14px 16px; font-size: 14px">
+      <span style="color: #5F6166">Changed a rule? Re-apply rules to past transactions. Ones you categorized by hand stay as they are.</span>
+      <button style="font: inherit; font-size: 13px; height: 36px; border: 0; border-radius: 0; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px #E3E2DF; color: #1B1C1F; white-space: nowrap">Re-categorize 41</button>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

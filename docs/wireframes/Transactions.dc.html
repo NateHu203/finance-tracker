@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transactions · change category</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC",system-ui,sans-serif;color:#1B1C1F}
+a{color:#5F6166;text-decoration:none}a:hover{color:#1B1C1F}
+.nv{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius: 0;font-size:14px;min-height:36px;box-sizing:border-box}
+.nv.on{background:#fff;color:#1B1C1F;font-weight:600;box-shadow:0 0 0 1px #E3E2DF}
+.tx{display:grid;grid-template-columns:28px minmax(0,1fr) 140px 24px 96px;gap:14px;align-items:center;height:42px;padding:0 10px;border-radius: 0;font-size:14px;color:#1B1C1F}
+.tx:hover{background:#F7F6F4;color:#1B1C1F}
+.f{font:inherit;font-size:13px;border:0;background:#fff;box-shadow:inset 0 0 0 1px #E3E2DF;border-radius: 0;padding:0 12px;height:36px;color:#5F6166}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; display: flex; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #E3E2DF">
+  <nav aria-label="Main navigation" style="width: 210px; flex: none; background: #F1F0EE; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+    <div style="display: flex; gap: 7px; padding: 2px 6px 18px" aria-hidden="true"><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span></div>
+    <a class="nv" href="Main.dc.html">Overview</a>
+    <a class="nv on" href="Transactions.dc.html">Transactions <span style="font-size: 12px">214</span></a>
+    <a class="nv" href="Categories.dc.html">Categories</a>
+    <a class="nv" href="Rules.dc.html">Rules</a>
+    <a class="nv" href="Statements.dc.html">Statements</a>
+    <div style="font-size: 12px; color: #6E7076; padding: 18px 10px 6px">Accounts</div>
+    <div class="nv" style="color: #5F6166"><span><span style="display: inline-block; width: 18px; height: 12px; border-radius: 0; background: #D9D8D4; margin-right: 8px; vertical-align: -1px"></span>Robinhood Gold</span></div>
+    <div class="nv" style="color: #5F6166"><span><span style="display: inline-block; width: 18px; height: 12px; border-radius: 0; background: #D9D8D4; margin-right: 8px; vertical-align: -1px"></span>BoA Checking</span></div>
+    <a href="Import.dc.html" style="margin-top: auto; border: 1.5px dashed #C9C8C4; border-radius: 0; padding: 16px 8px; text-align: center; font-size: 13px; line-height: 1.5">Drop a statement<br>PDF or CSV here</a>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 20px 28px; display: flex; flex-direction: column; position: relative">
+    <div style="display: flex; gap: 8px; align-items: center">
+      <label style="flex: 1; display: flex"><span style="position: absolute; left: -9999px">Search</span><input class="f" style="flex: 1" placeholder="Search merchants, amounts…"></label>
+      <button class="f">December ▾</button>
+      <button class="f">All categories ▾</button>
+      <button class="f">All accounts ▾</button>
+      <button class="f">All statements ▾</button>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 20px 10px 6px">
+      <h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.03em">$2,341.80</h1>
+      <span style="font-size: 13px; color: #5F6166">86 transactions, 3 excluded</span>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #1B1C1F; margin: 14px 0 2px; padding: 8px 10px; background: #F7F6F4; border-top: 1px solid #E3E2DF"><span>Today, Dec 10</span><span>$42.50</span></div>
+    <a class="tx" href="TransactionDetail.dc.html"><span style="width: 28px; height: 28px; border-radius: 50%; background: #EDECE9"></span><span>Sweetgreen</span><span><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Dining</span></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; font-weight: 600">$18.40</span></a>
+    <a class="tx" href="TransactionDetail.dc.html"><span style="width: 28px; height: 28px; border-radius: 50%; background: #EDECE9"></span><span>Uber</span><span><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Transport</span></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; font-weight: 600">$24.10</span></a>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #1B1C1F; margin: 14px 0 2px; padding: 8px 10px; background: #F7F6F4; border-top: 1px solid #E3E2DF"><span>Dec 9</span><span>$340.11</span></div>
+    <a class="tx" href="TransactionDetail.dc.html"><span style="width: 28px; height: 28px; border-radius: 50%; background: #EDECE9"></span><span>Amazon</span><span><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Shopping</span></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; font-weight: 600">$62.99</span></a>
+    <div class="tx"><span style="width: 28px; height: 28px; border-radius: 50%; background: #EDECE9"></span><span>BLUE BOTTLE #42</span><span><button aria-label="Uncategorized. Choose a category" style="font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 0; background: #fff; border: 1px solid #C9C8C4; color: #1B1C1F; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Categorize</button></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; font-weight: 600">$6.50</span></div>
+    <a class="tx" href="TransactionDetail.dc.html" style="color: #6E7076"><span style="width: 28px; height: 28px; border-radius: 50%; background: #F1F0EE"></span><span>Payment · Robinhood</span><span><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Excluded</span></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; text-decoration: line-through">$1,200.00</span></a>
+    <a class="tx" href="TransactionDetail.dc.html"><span style="width: 28px; height: 28px; border-radius: 50%; background: #EDECE9"></span><span>Trader Joe's</span><span><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Household</span></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; font-weight: 600">$48.32</span></a>
+    <a class="tx" href="TransactionDetail.dc.html"><span style="width: 28px; height: 28px; border-radius: 50%; background: #EDECE9"></span><span>Spotify</span><span><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Subscriptions</span></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; font-weight: 600">$11.99</span></a>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #1B1C1F; margin: 14px 0 2px; padding: 8px 10px; background: #F7F6F4; border-top: 1px solid #E3E2DF"><span>Dec 8</span><span>$87.20</span></div>
+    <a class="tx" href="TransactionDetail.dc.html"><span style="width: 28px; height: 28px; border-radius: 50%; background: #EDECE9"></span><span>DoorDash</span><span><span style="font-size: 12px; padding: 3px 10px; border-radius: 0; background: #F1F0EE; color: #5F6166">Dining</span></span><span style="width: 18px; height: 12px; border-radius: 0; background: #D9D8D4"></span><span style="text-align: right; font-weight: 600">$32.70</span></a>
+
+    <div role="dialog" aria-label="Choose category" style="position: absolute; left: 640px; top: 392px; width: 250px; background: #fff; border-radius: 0; box-shadow: 0 0 0 1px #E3E2DF, 0 16px 34px -12px rgba(0,0,0,.25); padding: 8px; font-size: 14px">
+      <button style="display: block; width: 100%; text-align: left; font: inherit; border: 0; background: #F1F0EE; border-radius: 0; padding: 8px 10px; color: #1B1C1F">Dining</button>
+      <button style="display: block; width: 100%; text-align: left; font: inherit; border: 0; background: transparent; border-radius: 0; padding: 8px 10px; color: #5F6166">Shopping</button>
+      <button style="display: block; width: 100%; text-align: left; font: inherit; border: 0; background: transparent; border-radius: 0; padding: 8px 10px; color: #5F6166">Transport</button>
+      <button style="display: block; width: 100%; text-align: left; font: inherit; border: 0; background: transparent; border-radius: 0; padding: 8px 10px; color: #5F6166">＋ New category</button>
+      <label style="display: flex; gap: 8px; align-items: flex-start; border-top: 1px solid #E3E2DF; margin-top: 6px; padding: 10px 6px 4px; line-height: 1.45"><input type="checkbox" checked style="margin-top: 3px"><span>Always put BLUE BOTTLE in Dining</span></label>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

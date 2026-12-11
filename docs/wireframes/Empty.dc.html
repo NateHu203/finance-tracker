@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First launch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC",system-ui,sans-serif;color:#1B1C1F}
+a{color:#5F6166;text-decoration:none}a:hover{color:#1B1C1F}
+.nv{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius: 0;font-size:14px;min-height:36px;box-sizing:border-box}
+.nv.on{background:#fff;color:#1B1C1F;font-weight:600;box-shadow:0 0 0 1px #E3E2DF}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; display: flex; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #E3E2DF">
+  <nav aria-label="Main navigation" style="width: 210px; flex: none; background: #F1F0EE; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+    <div style="display: flex; gap: 7px; padding: 2px 6px 18px" aria-hidden="true"><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span></div>
+    <a class="nv on" href="Main.dc.html">Overview</a>
+    <a class="nv" href="Transactions.dc.html">Transactions</a>
+    <a class="nv" href="Categories.dc.html">Categories</a>
+    <a class="nv" href="Rules.dc.html">Rules</a>
+    <a class="nv" href="Statements.dc.html">Statements</a>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 40px">
+    <a href="Import.dc.html" style="width: 440px; height: 230px; border: 2px dashed #C9C8C4; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #5F6166">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#8A8B90" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M12 17v-6"></path><path d="M9.5 13.5 12 11l2.5 2.5"></path></svg>
+      <span style="font-size: 20px; font-weight: 600; color: #1B1C1F">Drop your first statement here</span>
+      <span style="font-size: 14px">A Robinhood credit card PDF or CSV, or a BoA CSV</span>
+    </a>
+    <a href="Import.dc.html" style="background: #1B1C1F; color: #fff; font-size: 14px; padding: 12px 20px; border-radius: 0">Choose file</a>
+    <p style="margin: 6px 0 0; max-width: 380px; font-size: 14px; line-height: 1.7; color: #5F6166">Statements stay on this Mac. Nothing is uploaded.<br>Import two or more months to compare with last month.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

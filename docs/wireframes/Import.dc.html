@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import statement</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC",system-ui,sans-serif;color:#1B1C1F}
+a{color:#5F6166;text-decoration:none}a:hover{color:#1B1C1F}
+.nv{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius: 0;font-size:14px;min-height:36px;box-sizing:border-box}
+.nv.on{background:#fff;color:#1B1C1F;font-weight:600;box-shadow:0 0 0 1px #E3E2DF}
+.ur{display:grid;grid-template-columns:minmax(0,1fr) 70px 150px;gap:12px;align-items:center;height:44px;font-size:14px;border-bottom:1px solid #F1F0EE}
+.sel{font:inherit;font-size:13px;height:32px;border-radius: 0;border:0;box-shadow:inset 0 0 0 1px #E3E2DF;background:#fff;color:#5F6166;padding:0 10px;text-align:left}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; display: flex; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #E3E2DF; position: relative">
+  <nav aria-label="Main navigation" style="width: 210px; flex: none; background: #F1F0EE; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+    <div style="display: flex; gap: 7px; padding: 2px 6px 18px" aria-hidden="true"><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span></div>
+    <a class="nv on" href="Main.dc.html">Overview</a>
+    <a class="nv" href="Transactions.dc.html">Transactions</a>
+    <a class="nv" href="Categories.dc.html">Categories</a>
+    <a class="nv" href="Rules.dc.html">Rules</a>
+    <a class="nv" href="Statements.dc.html">Statements</a>
+    <div style="margin-top: auto; border: 1.5px solid #1B1C1F; background: #fff; border-radius: 0; padding: 16px 8px; text-align: center; font-size: 13px; font-weight: 600">Drop to import</div>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 20px 28px; position: relative">
+    <div style="opacity: 0.25">
+      <div style="font-size: 56px; font-weight: 600; letter-spacing: -0.04em; margin-top: 58px">$2,341.80</div>
+      <div style="height: 240px; background: #F1F0EE; border-radius: 0; margin-top: 30px"></div>
+    </div>
+    <div style="position: absolute; inset: 0; background: rgba(246,245,243,.72)"></div>
+
+    <section role="dialog" aria-labelledby="imp-title" style="position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: 520px; background: #fff; border-radius: 0; box-shadow: 0 0 0 1px #E3E2DF, 0 26px 56px -18px rgba(0,0,0,.3); padding: 22px 24px; box-sizing: border-box">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <div>
+          <h1 id="imp-title" style="margin: 0; font-size: 17px; font-weight: 600">Import November statement</h1>
+          <p style="margin: 6px 0 0; font-size: 13px; color: #5F6166; display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 16px; height: 11px; background: #D9D8D4"></span>Robinhood Gold Card · statement_2026-11.pdf<a href="Import.dc.html" style="text-decoration: underline; text-underline-offset: 2px">Change</a></p>
+        </div>
+        <a href="Main.dc.html" aria-label="Close" style="font-size: 20px; padding: 0 6px; line-height: 1">×</a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; box-shadow: inset 0 0 0 1px #E3E2DF">
+        <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: #1B1C1F">86</b><span style="font-size: 12px; color: #1B1C1F">New transactions</span></div>
+        <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #E3E2DF"><b style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: #8A8B90">12</b><span style="font-size: 12px; color: #5F6166">Already imported</span></div>
+        <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #E3E2DF"><b style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: #8A8B90">3</b><span style="font-size: 12px; color: #5F6166">Payments excluded</span></div>
+      </div>
+
+      <h2 style="margin: 18px 0 2px; font-size: 14px; font-weight: 600">7 new merchants</h2>
+      <p style="margin: 0 0 6px; font-size: 13px; color: #5F6166">Pick a category once and it's remembered next time.</p>
+      <div class="ur"><span>BLUE BOTTLE #42</span><span style="text-align: right">$6.50</span><button class="sel">Dining ▾</button></div>
+      <div class="ur"><span>SQ *HAPPY LEMON</span><span style="text-align: right">$7.25</span><button class="sel">Choose ▾</button></div>
+      <div class="ur"><span>PARKMOBILE</span><span style="text-align: right">$4.00</span><button class="sel">Choose ▾</button></div>
+      <div class="ur" style="border: 0"><span>TST* LOCAL RAMEN</span><span style="text-align: right">$23.80</span><button class="sel">Choose ▾</button></div>
+      <button style="font: inherit; font-size: 13px; border: 0; background: transparent; color: #5F6166; padding: 6px 0">Show 3 more</button>
+
+      <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px">
+        <a href="Transactions.dc.html" style="font-size: 14px; padding: 10px 12px">Skip for now</a>
+        <a href="Main.dc.html" style="font-size: 14px; padding: 10px 18px; border-radius: 0; background: #1B1C1F; color: #fff">Import 86</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

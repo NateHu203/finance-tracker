@@ -1,0 +1,175 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Categories.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "分类",
+      "w": 1200,
+      "x": 1640,
+      "y": 1760
+    },
+    "Empty.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "第一次打开",
+      "w": 1200,
+      "x": 1640,
+      "y": 0
+    },
+    "Import.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "导入账单",
+      "w": 1200,
+      "x": 0,
+      "y": 1760
+    },
+    "Main.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "总览",
+      "w": 1200,
+      "x": 0,
+      "y": 0
+    },
+    "Rules.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "规则",
+      "w": 1200,
+      "x": 0,
+      "y": 2640
+    },
+    "TransactionDetail.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "交易 · 点开一笔",
+      "w": 1200,
+      "x": 1640,
+      "y": 880
+    },
+    "Transactions.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "交易 · 改类别",
+      "w": 1200,
+      "x": 0,
+      "y": 880
+    },
+    "Statements.dc.html": {
+      "x": 1640,
+      "y": 2640,
+      "w": 1200,
+      "h": 760,
+      "title": "账单文件",
+      "is_interactive": true
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-11T06:28:37Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "title",
+    "nMain",
+    "nEmpty",
+    "nTx",
+    "nDetail",
+    "nImport",
+    "nCat",
+    "nRules",
+    "nStatements"
+  ],
+  "notes": {
+    "nCat": {
+      "fill": "blue",
+      "size": 24,
+      "text": "分类\n\n• 左：类别和本月金额，可新建、改名、合并。\n• 右：选中类别近 6 个月走势，本月高亮。\n• 按商家排，带次数；点“查看交易”跳到交易页并筛好。",
+      "w": 320,
+      "x": 2880,
+      "y": 1760
+    },
+    "nDetail": {
+      "fill": "blue",
+      "size": 24,
+      "text": "交易 · 点开一笔\n\n• 从右边滑出详情：账单原文、来源文件、备注。\n• 可以手动切换这笔算不算花销。\n• 列表变窄但不被挡住。\n• 来源是一张文件卡：文件名 + 第几页第几行，点开看原 PDF。",
+      "w": 320,
+      "x": 2880,
+      "y": 880
+    },
+    "nEmpty": {
+      "fill": "blue",
+      "size": 24,
+      "text": "第一次打开\n\n• 整个内容区是拖放区，写明支持哪几种文件。\n• 两句话：数据只在这台电脑上；导入两个月以上才有对比，免得第一个月看到空的“上月”线以为坏了。",
+      "w": 320,
+      "x": 2880,
+      "y": 0
+    },
+    "nImport": {
+      "fill": "blue",
+      "size": 24,
+      "text": "导入账单\n\n• 拖到任意位置都行。先说清楚识别成哪张卡、哪个月。\n• 四个数字：新增 / 重复跳过 / 不计入 / 要你定类别。同一份账单传两次 = 0 笔新增。\n• 新商家当场选类别就记住，也可以先跳过。\n• 解析失败直接写原因，不会悄悄导入一半。",
+      "w": 320,
+      "x": 1240,
+      "y": 1760
+    },
+    "nMain": {
+      "fill": "blue",
+      "size": 24,
+      "text": "总览\n\n• 大数字：本月到今天花了多少，下面一句和上月同期比。\n• 图：本月累计（实线）对上月同期（虚线）。\n• 图下每天一根细柱，高度 = 当天花销；未来的日子只留小点。\n• 下面左边按类别，右边最近交易。\n• 颜色质感沿用 v13 定稿，这里只定结构。",
+      "w": 320,
+      "x": 1240,
+      "y": 0
+    },
+    "nRules": {
+      "fill": "blue",
+      "size": 24,
+      "text": "规则\n\n• 一条规则 = 商家名包含 X → 类别 Y。\n• 越具体越优先：UBER EATS 盖过 UBER。\n• “不计入”也是规则，还款和转账靠它排除。\n• 改完可以一键重新归类旧交易，手动改过的不动。",
+      "w": 320,
+      "x": 1240,
+      "y": 2640
+    },
+    "nTx": {
+      "fill": "blue",
+      "size": 24,
+      "text": "交易 · 改类别\n\n• 顶部：搜索 + 月份 / 类别 / 账户筛选，总数跟着变。\n• 点类别标签就地改；勾上“以后都归为”就存成规则。\n• 未分类显示 Categorize 按钮。\n• 筛选里多一个“按账单文件”。\n• 还款、转账、退款照常列出但划掉，标“不计入”。",
+      "w": 320,
+      "x": 1240,
+      "y": 880
+    },
+    "title": {
+      "kind": "title1",
+      "maxW": 3180,
+      "text": "个人记账 app · 线框图",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "nStatements": {
+      "x": 2880,
+      "y": 2640,
+      "w": 320,
+      "size": 24,
+      "fill": "blue",
+      "text": "账单文件\n\n• 导入过的每份账单一行：账户、月份、笔数、导入时间。\n• 点一行 = 交易页按这份文件筛好。\n• 可以打开原 PDF，或撤销整份导入（连同它带进来的交易一起删）。\n• 每笔交易的详情里也有来源文件卡，点开直接定位到 PDF 第几页第几行。"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Empty.dc.html",
+    "Transactions.dc.html",
+    "TransactionDetail.dc.html",
+    "Import.dc.html",
+    "Categories.dc.html",
+    "Rules.dc.html",
+    "Statements.dc.html"
+  ],
+  "pages": [],
+  "title": "Finance tracker wireframes"
+}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Categories</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC",system-ui,sans-serif;color:#1B1C1F}
+a{color:#5F6166;text-decoration:none}a:hover{color:#1B1C1F}
+.nv{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius: 0;font-size:14px;min-height:36px;box-sizing:border-box}
+.nv.on{background:#fff;color:#1B1C1F;font-weight:600;box-shadow:0 0 0 1px #E3E2DF}
+.c{display:flex;justify-content:space-between;align-items:center;font:inherit;font-size:14px;width:100%;border:0;background:transparent;padding:10px 12px;border-radius: 0;color:#5F6166;min-height:40px}
+.c.on{background:#F1F0EE;color:#1B1C1F;font-weight:600}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{height:40px;border-bottom:1px solid #F1F0EE;padding:0 6px}
+.t thead th{height:30px;font-size:12px;font-weight:400;color:#6E7076;border-bottom:1px solid #E3E2DF}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; display: flex; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #E3E2DF">
+  <nav aria-label="Main navigation" style="width: 210px; flex: none; background: #F1F0EE; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+    <div style="display: flex; gap: 7px; padding: 2px 6px 18px" aria-hidden="true"><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #D6D5D2"></span></div>
+    <a class="nv" href="Main.dc.html">Overview</a>
+    <a class="nv" href="Transactions.dc.html">Transactions <span style="font-size: 12px">214</span></a>
+    <a class="nv on" href="Categories.dc.html">Categories</a>
+    <a class="nv" href="Rules.dc.html">Rules</a>
+    <a class="nv" href="Statements.dc.html">Statements</a>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 20px 28px; display: flex; flex-direction: column">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600">Categories</h1>
+      <button style="font: inherit; font-size: 13px; border: 0; background: #fff; box-shadow: inset 0 0 0 1px #E3E2DF; border-radius: 0; padding: 0 12px; height: 36px; color: #5F6166">December ▾</button>
+    </div>
+
+    <section aria-label="December spending by category" style="margin-top: 18px">
+      <div role="img" aria-label="Dining 35%, Shopping 23%, Transport 14%, Household 12%, Other 9%, Subscriptions 7% of $2,341" style="display: flex; height: 14px; margin-left: -2px"><span title="Dining 35%" style="width: 34.7%; background: #1B1C1F; border-left: 2px solid #fff"></span><span title="Shopping 23%" style="width: 23.1%; background: #6B6D72; border-left: 2px solid #fff"></span><span title="Transport 14%" style="width: 13.6%; background: #9A9BA0; border-left: 2px solid #fff"></span><span title="Household 12%" style="width: 12.3%; background: #BDBCB8; border-left: 2px solid #fff"></span><span title="Other 9%" style="width: 9.3%; background: #D6D5D2; border-left: 2px solid #fff"></span><span title="Subscriptions 7%" style="width: 7.0%; background: #E6E5E2; border-left: 2px solid #fff"></span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 12px; color: #5F6166"><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; background: #1B1C1F; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08)"></span>Dining 35%</span><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; background: #6B6D72; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08)"></span>Shopping 23%</span><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; background: #9A9BA0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08)"></span>Transport 14%</span><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; background: #BDBCB8; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08)"></span>Household 12%</span><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; background: #D6D5D2; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08)"></span>Other 9%</span><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; background: #E6E5E2; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08)"></span>Subscriptions 7%</span></div>
+    </section>
+    <div style="display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 32px; margin-top: 22px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <button class="c on">Dining <span>$812</span></button>
+        <button class="c">Shopping <span>$540</span></button>
+        <button class="c">Transport <span>$318</span></button>
+        <button class="c">Household <span>$289</span></button>
+        <button class="c">Other <span>$218</span></button>
+        <button class="c">Subscriptions <span>$164</span></button>
+        <button class="c" style="color: #6E7076; margin-top: 8px">＋ New category</button>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.03em">Dining $812</h2>
+          <span style="font-size: 13px; color: #5F6166">$140 more than this point in November　·　Rename　·　Merge into…</span>
+        </div>
+
+        <div style="display: flex; align-items: flex-end; gap: 18px; height: 150px; padding: 16px 8px 0; border-bottom: 1px solid #E3E2DF; margin-top: 12px" aria-hidden="true">
+          <div style="flex: 1; height: 52%; background: #E6E5E2; border-radius: 0"></div>
+          <div style="flex: 1; height: 61%; background: #E6E5E2; border-radius: 0"></div>
+          <div style="flex: 1; height: 48%; background: #E6E5E2; border-radius: 0"></div>
+          <div style="flex: 1; height: 70%; background: #E6E5E2; border-radius: 0"></div>
+          <div style="flex: 1; height: 66%; background: #E6E5E2; border-radius: 0"></div>
+          <div style="flex: 1; height: 84%; background: #1B1C1F; border-radius: 0"></div>
+        </div>
+        <div style="display: flex; gap: 18px; padding: 6px 8px 0; font-size: 12px; color: #6E7076"><span style="flex: 1; text-align: center">Jul</span><span style="flex: 1; text-align: center">Aug</span><span style="flex: 1; text-align: center">Sep</span><span style="flex: 1; text-align: center">Oct</span><span style="flex: 1; text-align: center">Nov</span><span style="flex: 1; text-align: center; color: #1B1C1F">Dec</span></div>
+
+        <table class="t" style="margin-top: 22px">
+          <thead><tr><th scope="col" style="width: 60%; text-align: left">Where it went</th><th scope="col" style="width: 20%; text-align: right">Visits</th><th scope="col" style="width: 20%; text-align: right">Amount</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; font-weight: 400">Sweetgreen</th><td style="text-align: right; color: #5F6166">9</td><td style="text-align: right; font-weight: 600">$168</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400">Blue Bottle</th><td style="text-align: right; color: #5F6166">14</td><td style="text-align: right; font-weight: 600">$91</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400">DoorDash</th><td style="text-align: right; color: #5F6166">4</td><td style="text-align: right; font-weight: 600">$88</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400">Joe's Pizza</th><td style="text-align: right; color: #5F6166">3</td><td style="text-align: right; font-weight: 600">$54</td></tr>
+          </tbody>
+        </table>
+        <a href="Transactions.dc.html" style="display: inline-block; margin-top: 12px; font-size: 14px; padding: 6px 0">View these 41 transactions</a>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
