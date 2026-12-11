@@ -8,8 +8,6 @@
     "core:window:allow-start-dragging",
     "opener:default",
     { "identifier": "opener:allow-open-path", "allow": [{ "path": "$APPDATA/**" }, { "path": "$TEMP/**" }] },
-    "sql:default",
-    "sql:allow-execute",
     "dialog:default",
     "fs:default",
     { "identifier": "fs:allow-read-file", "allow": [{ "path": "**" }] },
