@@ -75,7 +75,7 @@ export function CategoryPicker({ merchantKey, current, categories, onPick, onCre
         </button>
       )}
       <label className="mt-1.5 flex items-start gap-2 border-t border-line px-1.5 pt-2.5 pb-1 leading-snug text-sheet-ink">
-        <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} className="mt-[3px] accent-white" />
+        <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} className="mt-[3px]" />
         <span>
           Always put {merchantKey} in {target}
         </span>

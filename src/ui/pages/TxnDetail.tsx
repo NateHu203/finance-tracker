@@ -89,7 +89,6 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
               await setExcluded(db, txn.id, !e.target.checked);
               changed();
             }}
-            className="accent-white"
           />
         </label>
         <label className="block py-2.5 text-sheet-muted">

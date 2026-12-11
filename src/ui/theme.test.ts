@@ -22,4 +22,26 @@ describe("theme.css", () => {
       expect(c).toContain(t);
     }
   });
+
+  it("draws its own select chevron outside any layer, so WebKit doesn't show its native up-down arrows", () => {
+    const c = css();
+    const unlayered = c.replace(/@layer[^{]*{(?:[^{}]*{[^{}]*})*[^{}]*}/g, "");
+    expect(unlayered).toMatch(/select\s*{[^}]*appearance:\s*none/);
+    expect(unlayered).toMatch(/select\s*{[^}]*background-image:/);
+  });
+
+  it("draws its own checkbox, so a ticked box stays dark even when the window isn't in front", () => {
+    const c = css();
+    expect(c).toMatch(/input\[type="checkbox"\]\s*{[^}]*appearance:\s*none/);
+    expect(c).toMatch(/input\[type="checkbox"\]:checked\s*{[^}]*background-color:\s*#1B1C1F/);
+  });
+});
+
+describe("leftovers from the dark theme", () => {
+  it("no white accents on checkboxes and the sidebar drop zone is rounded", () => {
+    const read = (f: string) => readFileSync(path.join(__dirname, f), "utf8");
+    expect(read("CategoryPicker.tsx")).not.toContain("accent-white");
+    expect(read("pages/TxnDetail.tsx")).not.toContain("accent-white");
+    expect(read("shell/AppShell.tsx")).toMatch(/onClick={onChooseFile}\s*className="[^"]*rounded-lg[^"]*text-balance/);
+  });
 });

@@ -10,16 +10,16 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const short = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3)} ${Number(iso.slice(8, 10))}`;
 const lastDay = (iso: string) => new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).getUTCDate();
 
-/** "November 2026" for a whole month, "Dec 1 – 10 (so far)" for a partial one. */
-function period(s: StatementRow, today: string): string {
+/** "November 2026" for a whole month, "Dec 1–10 (so far)" for a partial one. */
+export function period(s: StatementRow, today: string): string {
   const soFar = s.periodEnd.slice(0, 7) === today.slice(0, 7) ? " (so far)" : "";
   if (s.periodStart === s.periodEnd) return short(s.periodStart) + soFar;
   const sameMonth = s.periodStart.slice(0, 7) === s.periodEnd.slice(0, 7);
   if (sameMonth && Number(s.periodStart.slice(8)) <= 3 && Number(s.periodEnd.slice(8)) >= lastDay(s.periodEnd) - 3) {
     return `${MONTHS[Number(s.periodEnd.slice(5, 7)) - 1]} ${s.periodEnd.slice(0, 4)}`;
   }
-  if (sameMonth) return `${short(s.periodStart)} – ${Number(s.periodEnd.slice(8))}${soFar}`;
-  return `${short(s.periodStart)} – ${short(s.periodEnd)}`;
+  if (sameMonth) return `${short(s.periodStart)}–${Number(s.periodEnd.slice(8))}${soFar}`;
+  return `${short(s.periodStart)} – ${short(s.periodEnd)}${soFar}`;
 }
 
 export function Statements({ onImport }: { onImport: () => void }) {

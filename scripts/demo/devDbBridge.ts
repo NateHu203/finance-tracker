@@ -10,8 +10,21 @@ export function devDbBridge(file = process.env.FINANCE_DEMO_DB ?? ".superpowers/
     apply: "serve",
     async configureServer(server) {
       const { default: Database } = await import("better-sqlite3");
-      const db = new Database(file);
-      db.pragma("foreign_keys = ON");
+      const { statSync } = await import("node:fs");
+      // `npm run demo:seed` replaces the file; reopen when it does instead of serving the deleted one.
+      const open = () => {
+        const d = new Database(file);
+        d.pragma("foreign_keys = ON");
+        return { d, ino: statSync(file).ino };
+      };
+      let cur = open();
+      const current = () => {
+        if (statSync(file).ino !== cur.ino) {
+          cur.d.close();
+          cur = open();
+        }
+        return cur.d;
+      };
       const norm = (ps: unknown[]) => ps.map((p) => (typeof p === "boolean" ? (p ? 1 : 0) : p));
       server.middlewares.use("/__dev_db", (req, res) => {
         let body = "";
@@ -20,7 +33,7 @@ export function devDbBridge(file = process.env.FINANCE_DEMO_DB ?? ".superpowers/
           res.setHeader("content-type", "application/json");
           try {
             const { op, sql, params } = JSON.parse(body);
-            const stmt = db.prepare(sql);
+            const stmt = current().prepare(sql);
             let result: unknown;
             if (op === "all") result = stmt.all(...norm(params));
             else {
