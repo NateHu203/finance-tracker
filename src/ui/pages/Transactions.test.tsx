@@ -1,0 +1,79 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { buildPreview } from "@/core/dedupe";
+import type { ParsedStatement, ParsedTxn } from "@/core/types";
+import { migrate, type Db } from "@/db/db";
+import { commitImport } from "@/db/importer";
+import { existingShas, existingTxns, loadRules } from "@/db/repo";
+import { openTestDb } from "@/db/sqliteTest";
+import { AppRoutes } from "@/App";
+
+let ord = 0;
+const t = (txnDate: string, amountCents: number, rawDesc: string): ParsedTxn => ({ txnDate, amountCents, rawDesc, page: 2, line: 14 + ord, ordinal: ord++ });
+const card = (txns: ParsedTxn[]): ParsedStatement => ({ accountName: "Robinhood Gold", periodStart: txns[0].txnDate, periodEnd: txns[txns.length - 1].txnDate, txns });
+
+async function importFile(db: Db, name: string, parsed: ParsedStatement) {
+  const preview = buildPreview({ parsed, sha256: name, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
+  return commitImport(db, { preview, parsed, file: { name, sha256: name, storedPath: `/s/${name}` }, merchantChoices: {}, uncertainChoices: {} });
+}
+
+async function setup(path: string) {
+  const db = openTestDb();
+  await migrate(db);
+  ord = 0;
+  const a = await importFile(db, "statement_2026-11.pdf", card([
+    t("2026-11-28", 1840, "SWEETGREEN OAKLAND CA"),
+    t("2026-11-29", 650, "SQ *HAPPY LEMON"),
+    t("2026-11-30", 120000, "PAYMENT THANK YOU"),
+  ]));
+  ord = 0;
+  const b = await importFile(db, "statement_2026-12.pdf", card([t("2026-11-30", 120000, "PAYMENT THANK YOU"), t("2026-12-02", 2410, "UBER *TRIP")]));
+  render(<AppRoutes db={db} initialPath={path} today="2026-12-11" />);
+  return { db, a, b };
+}
+
+describe("Transactions", () => {
+  it("shows the account filter from the link", async () => {
+    await setup("/transactions?account=1");
+    expect(await screen.findByRole("combobox", { name: "Account" })).toHaveValue("1");
+  });
+
+  it("leaves excluded payments out of the total", async () => {
+    await setup("/transactions");
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent("$49.00");
+    expect(screen.getByText("4 transactions, 1 excluded")).toBeInTheDocument();
+  });
+
+  it("choosing a category with 'Always' saves a rule", async () => {
+    const { db } = await setup("/transactions");
+    await userEvent.click(await screen.findByRole("button", { name: "Uncategorized. Choose a category" }));
+    const pop = screen.getByRole("dialog", { name: "Choose category" });
+    await userEvent.click(within(pop).getByRole("checkbox"));
+    await userEvent.click(within(pop).getByRole("button", { name: "Dining" }));
+    const rules = await db.all<{ pattern: string }>("SELECT pattern FROM rules WHERE source='user'");
+    expect(rules).toEqual([{ pattern: "HAPPY LEMON" }]);
+    const row = (await screen.findByRole("link", { name: /^Happy Lemon/ })).closest("li")!;
+    expect(await within(row).findByRole("button", { name: "Category: Dining. Change" })).toBeInTheDocument();
+  });
+
+  it("the statement filter shows only that file's transactions", async () => {
+    const { a } = await setup(`/transactions?statement=${1}`);
+    expect(a.statementId).toBe(1);
+    await screen.findByRole("heading", { level: 1 });
+    const list = screen.getByRole("list", { name: "Transactions" });
+    expect(within(list).queryByRole("link", { name: /^Uber/ })).toBeNull();
+    expect(within(list).getByRole("link", { name: /^Sweetgreen/ })).toBeInTheDocument();
+  });
+
+  it("a transaction found in two files shows both source files", async () => {
+    const { db } = await setup("/transactions");
+    const [{ id }] = await db.all<{ id: number }>("SELECT id FROM txns WHERE kind='payment'");
+    await userEvent.click(await screen.findByRole("link", { name: /Payment Thank You/ }));
+    const panel = await screen.findByRole("complementary", { name: "Transaction details" });
+    const sources = within(panel).getAllByRole("button", { name: /^Open statement_2026-1[12]\.pdf/ });
+    expect(sources).toHaveLength(2);
+    expect(within(panel).getAllByText("Page 2, line 16")).toHaveLength(1);
+    expect(id).toBeGreaterThan(0);
+  });
+});

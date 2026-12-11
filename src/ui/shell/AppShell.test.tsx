@@ -28,7 +28,7 @@ describe("AppShell", () => {
   it("clicking an account opens its transactions", async () => {
     await setup("/overview");
     await userEvent.click(await screen.findByRole("link", { name: /Robinhood Gold/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Transactions" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Transactions" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Account" })).toHaveValue("1");
   });
 
