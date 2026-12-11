@@ -36,12 +36,13 @@ describe("Overview", () => {
     expect(container.querySelector("[data-series='previous']")).toBeNull();
   });
 
-  it("category rows show icons named for screen readers, not text labels", async () => {
+  it("category rows show the category name next to a decorative icon", async () => {
     show(await dbWith([["2026-11-04", 5000, "Dining"], ["2026-12-02", 7000, "Dining"], ["2026-12-03", 1500, "Shopping"]]));
     const list = await screen.findByRole("list", { name: "By category" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByRole("img", { name: "Dining" })).toBeInTheDocument();
-    expect(within(rows[0]).queryByText("Dining")).toBeNull();
+    expect(within(rows[0]).getByText("Dining")).toBeInTheDocument();
+    expect(within(rows[0]).queryByRole("img")).toBeNull();
+    expect(within(rows[1]).getByText("Shopping")).toBeInTheDocument();
   });
 });

@@ -57,12 +57,12 @@ export function MonthSwitch({ months, value, onChange }: { months: string[]; val
     };
   }, [value, months.join()]);
   return (
-    <div ref={wrap} role="radiogroup" aria-label="Month" className="relative flex rounded-lg bg-[#EFEEEB] p-0.5 text-[12.5px]">
+    <div ref={wrap} role="radiogroup" aria-label="Month" className="relative flex rounded-[9px] bg-[#EFEEEB] p-[3px] text-[12.5px]">
       {pill && (
         <span
           aria-hidden
           data-pill
-          className="absolute top-0.5 bottom-0.5 rounded-md bg-[#FFFFFF] shadow-[inset_0_1px_0_rgba(0,0,0,.06)] transition-[left,width] duration-[450ms] ease-[var(--ease)]"
+          className="absolute top-[3px] bottom-[3px] rounded-md bg-[#FFFFFF] shadow-[0_1px_2px_rgba(0,0,0,.08),0_0_0_.5px_rgba(0,0,0,.07)] transition-[left,width] duration-[450ms] ease-[var(--ease)]"
           style={pill}
         />
       )}
@@ -238,11 +238,14 @@ export function Overview({ onImport }: { onImport: () => void }) {
                 <li key={c.categoryId ?? "none"}>
                   <Link
                     to={`/transactions?month=${view.month}&category=${c.categoryId ?? "none"}`}
-                    className="-mx-2 grid h-11 rounded-md grid-cols-[28px_minmax(0,1fr)_64px_52px] items-center gap-3 px-2 text-[13px] font-medium transition-colors duration-200 hover:bg-black/[.04]"
+                    className="-mx-2 grid h-12 rounded-md grid-cols-[28px_minmax(0,1fr)_64px_52px] items-center gap-3 px-2 text-[13px] font-medium transition-colors duration-200 hover:bg-black/[.04]"
                   >
-                    <CategoryIcon name={catName(c.categoryId)} />
-                    <span className="h-[3px] overflow-hidden bg-track">
-                      <span className="cat-fill block h-full bg-[#1B1C1F]" style={{ width: barsIn ? `${(Math.max(0, c.cents) / topCat) * 100}%` : 0 }} />
+                    <CategoryIcon name={catName(c.categoryId)} decorative />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="truncate leading-[1.25] text-sheet-ink">{catName(c.categoryId) ?? "Uncategorized"}</span>
+                      <span className="h-[3px] overflow-hidden rounded-full bg-track">
+                        <span className="cat-fill block h-full rounded-full bg-[#1B1C1F]" style={{ width: barsIn ? `${(Math.max(0, c.cents) / topCat) * 100}%` : 0 }} />
+                      </span>
                     </span>
                     <span className="num text-right font-bold">{dollars(c.cents)}</span>
                     <Delta cents={c.deltaVsPrevSameDay} />
