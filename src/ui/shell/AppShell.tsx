@@ -57,7 +57,7 @@ export function AppShell({ children, onFiles, onChooseFile }: {
 
   return (
     <div
-      className={`relative flex h-full ${isTauri() ? "" : "bg-[#ECEEF3]"}`}
+      className="relative flex h-full bg-[#ECEEF3]"
       onDragOver={(e) => {
         if (isTauri()) return;
         e.preventDefault();
