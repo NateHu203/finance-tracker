@@ -66,3 +66,25 @@ export async function openStatementFile(path: string): Promise<void> {
   const { openPath } = await import("@tauri-apps/plugin-opener");
   await openPath(path);
 }
+
+export interface AvailableUpdate {
+  version: string;
+  /** Downloads and installs the update, then restarts the app. */
+  install: () => Promise<void>;
+}
+
+/** Asks GitHub Releases for a newer signed version. Null when up to date or outside Tauri. */
+export async function checkForUpdate(): Promise<AvailableUpdate | null> {
+  if (!isTauri()) return null;
+  const { check } = await import("@tauri-apps/plugin-updater");
+  const update = await check();
+  if (!update) return null;
+  return {
+    version: update.version,
+    install: async () => {
+      await update.downloadAndInstall();
+      const { relaunch } = await import("@tauri-apps/plugin-process");
+      await relaunch();
+    },
+  };
+}

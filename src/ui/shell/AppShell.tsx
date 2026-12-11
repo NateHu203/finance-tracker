@@ -4,6 +4,7 @@ import { FileUp } from "lucide-react";
 import type { AccountName } from "@/core/types";
 import { countTxns, listAccounts } from "@/db/repo";
 import { useQuery } from "../data";
+import { UpdateNotice } from "./UpdateNotice";
 import { isTauri, listenForFileDrops, type DroppedFile } from "../platform";
 
 const NAV = [
@@ -118,10 +119,12 @@ export function AppShell({ children, onFiles, onChooseFile }: {
           ))}
         </div>
 
+        <div className="mt-auto" />
+        <UpdateNotice />
         <button
           type="button"
           onClick={onChooseFile}
-          className="mt-auto flex flex-col items-center gap-1.5 rounded-lg text-balance bg-white/35 px-3 py-3.5 text-center text-xs leading-relaxed text-ink-muted shadow-[inset_0_0_0_1px_rgba(16,18,23,.08)] transition-all duration-300 hover:bg-white/70 hover:text-ink"
+          className="flex flex-col items-center gap-1.5 rounded-lg text-balance bg-white/35 px-3 py-3.5 text-center text-xs leading-relaxed text-ink-muted shadow-[inset_0_0_0_1px_rgba(16,18,23,.08)] transition-all duration-300 hover:bg-white/70 hover:text-ink"
         >
           <FileUp size={16} strokeWidth={1.75} aria-hidden />
           Drop a statement PDF or CSV here

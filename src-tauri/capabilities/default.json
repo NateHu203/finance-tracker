@@ -9,6 +9,8 @@
     "opener:default",
     { "identifier": "opener:allow-open-path", "allow": [{ "path": "$APPDATA/**" }, { "path": "$TEMP/**" }] },
     "dialog:default",
+    "updater:default",
+    "process:allow-restart",
     "fs:default",
     { "identifier": "fs:allow-read-file", "allow": [{ "path": "**" }] },
     { "identifier": "fs:allow-write-file", "allow": [{ "path": "$APPDATA/**" }, { "path": "$TEMP/**" }] },
