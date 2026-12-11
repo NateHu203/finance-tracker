@@ -6,3 +6,4 @@ src-tauri/target/
 tests/fixtures/robinhood-sample.*
 *.pdf
 !docs/**/*.pdf
+src/assets/fonts/*.woff2
