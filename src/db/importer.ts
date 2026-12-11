@@ -1,0 +1,127 @@
+import type { ImportPreview, PlannedTxn } from "@/core/dedupe";
+import { descriptionKey } from "@/core/merchant";
+import { classifyKind, pickRule } from "@/core/rules";
+import type { AccountKind, CategorySource, ParsedStatement } from "@/core/types";
+import { now, type Db } from "./db";
+import { accountIdByName, categoryIdByName, loadRules } from "./repo";
+
+export interface CommitArgs {
+  preview: ImportPreview;
+  file: { name: string; sha256: string; storedPath: string };
+  parsed: ParsedStatement;
+  /** merchant display name → category name, from the import dialog. */
+  merchantChoices: Record<string, string>;
+  /** parsed ordinal → "new", or the id of the existing transaction it is the same as. */
+  uncertainChoices: Record<number, "new" | number>;
+}
+
+async function upsertUserRule(db: Db, pattern: string, categoryId: number) {
+  await db.exec(
+    `INSERT INTO rules(pattern, category_id, exclude, source, created_at) VALUES (?, ?, 0, 'user', ?)
+     ON CONFLICT(pattern, source) DO UPDATE SET category_id = excluded.category_id, exclude = 0`,
+    [pattern, categoryId, now()],
+  );
+}
+
+/** Spec 5.3 step 4: write everything in one transaction, or nothing. */
+export async function commitImport(db: Db, a: CommitArgs): Promise<{ statementId: number; inserted: number }> {
+  return db.tx(async () => {
+    const accountId = await accountIdByName(db, a.parsed.accountName);
+    const cats = await categoryIdByName(db);
+    const { lastId: statementId } = await db.exec(
+      "INSERT INTO statements(account_id, file_name, sha256, stored_path, period_start, period_end, imported_at) VALUES (?,?,?,?,?,?,?)",
+      [accountId, a.file.name, a.file.sha256, a.file.storedPath, a.parsed.periodStart, a.parsed.periodEnd, now()],
+    );
+    const link = (txnId: number, p: { page: number | null; line: number | null; ordinal: number }) =>
+      db.exec("INSERT INTO txn_sources(txn_id, statement_id, page, line, ordinal) VALUES (?,?,?,?,?)", [txnId, statementId, p.page, p.line, p.ordinal]);
+
+    const toInsert: PlannedTxn[] = [...a.preview.newTxns];
+    for (const u of a.preview.uncertain) {
+      const choice = a.uncertainChoices[u.parsed.ordinal] ?? "new";
+      if (choice === "new") toInsert.push(u.parsed);
+      else await link(choice, u.parsed);
+    }
+    for (const d of a.preview.duplicates) await link(d.existingId, d.parsed);
+
+    for (const [merchant, categoryName] of Object.entries(a.merchantChoices)) {
+      const sample = toInsert.find((t) => t.merchant === merchant);
+      const categoryId = cats.get(categoryName);
+      if (sample && categoryId) await upsertUserRule(db, sample.descKey, categoryId);
+    }
+
+    for (const t of toInsert.sort((x, y) => x.ordinal - y.ordinal)) {
+      const chosen = a.merchantChoices[t.merchant];
+      const categoryName = chosen ?? t.categoryName;
+      const source: CategorySource = chosen ? "manual" : categoryName ? "rule" : "none";
+      const { lastId } = await db.exec(
+        `INSERT INTO txns(account_id, txn_date, amount_cents, raw_desc, merchant, desc_key, kind, category_id, category_source, excluded, exclude_reason, created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [accountId, t.txnDate, t.amountCents, t.rawDesc, t.merchant, t.descKey, t.kind,
+          categoryName ? cats.get(categoryName) ?? null : null, source, t.excluded, t.reason, now()],
+      );
+      await link(lastId, t);
+    }
+    return { statementId, inserted: toInsert.length };
+  });
+}
+
+/** Removes a statement. Transactions that another file also contains stay, with their edits. */
+export async function undoImport(db: Db, statementId: number): Promise<{ deleted: number; kept: number }> {
+  return db.tx(async () => {
+    const linked = (await db.all<{ txn_id: number }>("SELECT txn_id FROM txn_sources WHERE statement_id = ?", [statementId])).map((r) => r.txn_id);
+    await db.exec("DELETE FROM txn_sources WHERE statement_id = ?", [statementId]);
+    await db.exec("DELETE FROM statements WHERE id = ?", [statementId]);
+    let deleted = 0;
+    for (const id of linked) {
+      const r = await db.exec("DELETE FROM txns WHERE id = ? AND NOT EXISTS (SELECT 1 FROM txn_sources WHERE txn_id = ?)", [id, id]);
+      deleted += r.changes;
+    }
+    return { deleted, kept: linked.length - deleted };
+  });
+}
+
+/**
+ * Re-run the rules over every transaction the user hasn't categorized by hand.
+ * Returns how many rows changed category. A matching exclude rule also turns
+ * the row into an excluded payment/transfer.
+ */
+export async function reapplyRules(db: Db): Promise<number> {
+  return db.tx(async () => {
+    const rules = await loadRules(db);
+    const rows = await db.all<{ id: number; raw_desc: string; amount_cents: number; kind: AccountKind; category_id: number | null; excluded: number }>(
+      `SELECT t.id, t.raw_desc, t.amount_cents, a.kind, t.category_id, t.excluded
+       FROM txns t JOIN accounts a ON a.id = t.account_id WHERE t.category_source <> 'manual'`,
+    );
+    const cats = await categoryIdByName(db);
+    let changed = 0;
+    for (const r of rows) {
+      const rule = pickRule(r.raw_desc, rules);
+      const k = classifyKind(r.amount_cents, r.kind, rule);
+      if (rule?.exclude && !r.excluded) {
+        await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, category_id = NULL, category_source = 'none' WHERE id = ?", [k.kind, k.reason, r.id]);
+        changed++;
+        continue;
+      }
+      if (r.excluded) continue;
+      const name = rule?.categoryName ?? (r.kind === "checking" && k.kind === "charge" ? "Other" : null);
+      const categoryId = name ? cats.get(name) ?? null : null;
+      if (categoryId === r.category_id) continue;
+      await db.exec("UPDATE txns SET category_id = ?, category_source = ? WHERE id = ?", [categoryId, categoryId ? "rule" : "none", r.id]);
+      changed++;
+    }
+    return changed;
+  });
+}
+
+/** Manual category change. With alsoCreateRule, the merchant always goes to this category from now on. */
+export async function setCategory(db: Db, txnId: number, categoryId: number, alsoCreateRule: boolean): Promise<void> {
+  await db.exec("UPDATE txns SET category_id = ?, category_source = 'manual' WHERE id = ?", [categoryId, txnId]);
+  if (!alsoCreateRule) return;
+  const [row] = await db.all<{ raw_desc: string }>("SELECT raw_desc FROM txns WHERE id = ?", [txnId]);
+  await upsertUserRule(db, descriptionKey(row.raw_desc), categoryId);
+  await reapplyRules(db);
+}
+
+export async function setExcluded(db: Db, txnId: number, excluded: boolean): Promise<void> {
+  await db.exec("UPDATE txns SET excluded = ?, exclude_reason = ? WHERE id = ?", [excluded, excluded ? "Excluded by you" : null, txnId]);
+}
