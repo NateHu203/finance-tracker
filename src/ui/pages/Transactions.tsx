@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Check, Search } from "lucide-react";
+import { Check, Search, Users } from "lucide-react";
 import { formatCents } from "@/core/money";
-import { listAccounts, listCategories, listStatements, listTxns, type TxnFilter, type TxnRow } from "@/db/repo";
+import { createPerson, listAccounts, listCategories, listPeople, listStatements, listTxns, type TxnFilter, type TxnRow } from "@/db/repo";
+import { myShareCents } from "@/core/split";
 import { CardIcon } from "../shell/AppShell";
 import { CategoryChip } from "../CategoryChip";
 import { CategoryPicker } from "../CategoryPicker";
-import { setCategoryMany } from "@/db/importer";
+import { PersonPicker } from "../PersonPicker";
+import { setCategoryMany, setSplit } from "@/db/importer";
 import { createCategory } from "@/db/repo";
 import { useData, useQuery } from "../data";
 import { TxnDetail } from "./TxnDetail";
@@ -16,7 +18,9 @@ const monthName = (m: string) => `${MONTH_LONG[Number(m.slice(5, 7)) - 1]} ${m.s
 const dayHeader = (iso: string, today: string) =>
   `${iso === today ? "Today, " : ""}${MONTH_LONG[Number(iso.slice(5, 7)) - 1].slice(0, 3)} ${Number(iso.slice(8, 10))}`;
 const money = (c: number) => (c < 0 ? `+${formatCents(-c)}` : formatCents(c));
-const spent = (rows: TxnRow[]) => rows.filter((r) => !r.excluded).reduce((a, r) => a + r.amountCents, 0);
+const mine = (r: TxnRow) => myShareCents(r.amountCents, r.splitWays);
+/** Spending of these rows: my share of split ones, or (`full`) the whole amounts. */
+const spent = (rows: TxnRow[], full = false) => rows.filter((r) => !r.excluded).reduce((a, r) => a + (full ? r.amountCents : mine(r)), 0);
 
 function FilterSelect({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
   return (
@@ -72,6 +76,8 @@ export function Transactions() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [anchor, setAnchor] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
+  const [splitting, setSplitting] = useState(false);
+  const people = useQuery(listPeople, []);
   const pickable = useMemo(() => (rows ?? []).filter(canCategorize), [rows]);
   useEffect(() => {
     // Keep only rows still in view after the filters change.
@@ -81,6 +87,7 @@ export function Transactions() {
     setSelected(new Set());
     setAnchor(null);
     setPicking(false);
+    setSplitting(false);
   };
   const toggle = (id: number, range: boolean) => {
     setSelected((s) => {
@@ -100,7 +107,14 @@ export function Transactions() {
     clear();
     changed();
   };
+  const applySplit = async (split: { personId: number | null } | null) => {
+    await setSplit(db, [...selected], split);
+    clear();
+    changed();
+  };
   const selecting = selected.size > 0;
+  const chosen = pickable.filter((r) => selected.has(r.id));
+  const anySplit = (rows ?? []).some((r) => r.splitWays > 1);
 
   const excludedCount = rows?.filter((r) => r.excluded && r.kind !== "income").length ?? 0;
   const incomeCents = rows?.filter((r) => r.kind === "income").reduce((a, r) => a - r.amountCents, 0) ?? 0;
@@ -152,12 +166,50 @@ export function Transactions() {
                 Clear
               </button>
               <button
+                aria-expanded={splitting}
+                onClick={() => {
+                  setPicking(false);
+                  setSplitting((p) => !p);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-bold text-sheet-ink shadow-[inset_0_0_0_1px_#C9C8C4] transition-colors duration-150 hover:bg-black/[.05]"
+              >
+                <Users size={14} strokeWidth={2} aria-hidden />
+                Split {selected.size}
+              </button>
+              <button
                 aria-expanded={picking}
-                onClick={() => setPicking((p) => !p)}
+                onClick={() => {
+                  setSplitting(false);
+                  setPicking((p) => !p);
+                }}
                 className="rounded-md bg-[#1B1C1F] px-3 py-1.5 font-bold text-sheet transition-transform duration-200 active:scale-[.97]"
               >
                 Categorize {selected.size}
               </button>
+              {splitting && (
+                <PersonPicker
+                  label="Split each one in half with"
+                  people={people ?? []}
+                  current={null}
+                  noneLabel="No one in particular"
+                  onClose={() => setSplitting(false)}
+                  onPick={(personId) => applySplit({ personId })}
+                  onCreate={async (name) => applySplit({ personId: await createPerson(db, name) })}
+                  footer={
+                    <>
+                      <span className="text-xs leading-snug text-sheet-muted">
+                        You pay <b className="num text-sheet-ink">{formatCents(chosen.reduce((a, r) => a + myShareCents(r.amountCents, 2), 0))}</b> of{" "}
+                        {formatCents(chosen.reduce((a, r) => a + r.amountCents, 0))}
+                      </span>
+                      {chosen.some((r) => r.splitWays > 1) && (
+                        <button onClick={() => applySplit(null)} className="text-xs text-sheet-muted hover:text-sheet-ink">
+                          Unsplit
+                        </button>
+                      )}
+                    </>
+                  }
+                />
+              )}
               {picking && (
                 <CategoryPicker
                   merchantKey={`these ${new Set(pickable.filter((r) => selected.has(r.id)).map((r) => r.merchant)).size === 1 ? "transactions' merchant" : "merchants"}`}
@@ -171,7 +223,7 @@ export function Transactions() {
             </div>
           ) : (
           <span className="text-[13px] text-sheet-muted">
-            {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}${incomeCents ? `, ${formatCents(incomeCents)} income` : ""}` : ""}
+            {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}${incomeCents ? `, ${formatCents(incomeCents)} income` : ""}${anySplit ? ` · full ${formatCents(spent(rows, true))}` : ""}` : ""}
           </span>
           )}
         </div>
@@ -222,6 +274,11 @@ export function Transactions() {
                     >
                       {r.merchant}
                       <span className="sr-only">, {money(r.amountCents)}</span>
+                      {r.splitWays > 1 && (
+                        <span title={r.personName ? `Split with ${r.personName}` : "Split evenly"} className="ml-2 inline-flex align-[-2px] text-[#3B5BDB]">
+                          <Users size={14} strokeWidth={2} aria-hidden />
+                        </span>
+                      )}
                     </Link>
                     <span className="flex justify-end">
                       <CategoryChip txn={r} />
@@ -229,7 +286,14 @@ export function Transactions() {
                     <span title={r.accountName}>
                       <CardIcon name={r.accountName} />
                     </span>
-                    <span className={`num text-right ${r.kind === "income" ? "font-bold text-income" : r.excluded ? "text-sheet-faint line-through" : "font-bold text-sheet-ink"}`}>{money(r.amountCents)}</span>
+                    {r.splitWays > 1 ? (
+                      <span className={`text-right leading-[1.15] ${r.excluded ? "text-sheet-faint line-through" : ""}`}>
+                        <span className={`num block ${r.excluded ? "" : "font-bold text-sheet-ink"}`}>{money(mine(r))}</span>
+                        <span className="num block text-[11px] text-sheet-faint">of {money(r.amountCents)}</span>
+                      </span>
+                    ) : (
+                      <span className={`num text-right ${r.kind === "income" ? "font-bold text-income" : r.excluded ? "text-sheet-faint line-through" : "font-bold text-sheet-ink"}`}>{money(r.amountCents)}</span>
+                    )}
                   </li>
                   );
                 })}

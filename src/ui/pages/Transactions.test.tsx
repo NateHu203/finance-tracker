@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { buildPreview } from "@/core/dedupe";
 import type { ParsedStatement, ParsedTxn } from "@/core/types";
@@ -105,7 +105,8 @@ describe("Transactions", () => {
     expect(screen.getByText("2 selected")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Categorize 2" }));
     await userEvent.click(within(screen.getByRole("dialog", { name: "Choose category" })).getByRole("button", { name: "Dining" }));
-    await screen.findByRole("button", { name: "Category: Dining. Change" });
+    // Sweetgreen is already Dining by a built-in rule, so two chips read Dining once Happy Lemon joins it.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Category: Dining. Change" })).toHaveLength(2));
     const rows = await db.all<{ merchant: string; name: string; category_source: string }>(
       "SELECT t.merchant, c.name, t.category_source FROM txns t JOIN categories c ON c.id = t.category_id WHERE t.merchant IN ('Sweetgreen Oakland', 'Happy Lemon') ORDER BY t.merchant",
     );
@@ -135,5 +136,37 @@ describe("Transactions", () => {
     expect(screen.getByText("3 selected")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(screen.queryByText(/selected$/)).toBeNull();
+  });
+  it("splits several selected transactions with a new person, each in half", async () => {
+    const { db } = await setup("/transactions?month=2026-11");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Select Sweetgreen Oakland" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Happy Lemon" }));
+    await userEvent.click(screen.getByRole("button", { name: "Split 2" }));
+    const pop = screen.getByRole("dialog", { name: "Split each one in half with" });
+    expect(pop).toHaveTextContent("You pay $12.45 of $24.90");
+    await userEvent.click(within(pop).getByRole("button", { name: "New person" }));
+    await userEvent.type(within(pop).getByPlaceholderText("Person name"), "Alex R{Enter}");
+    expect(await screen.findByText("of $18.40")).toBeInTheDocument();
+    expect(screen.getByText("of $6.50")).toBeInTheDocument();
+    expect(screen.getAllByTitle("Split with Alex R")).toHaveLength(2);
+    expect(await db.all("SELECT split_ways FROM txns WHERE split_ways = 2")).toHaveLength(2);
+    expect(screen.queryByText(/selected$/)).toBeNull();
+  });
+
+  it("unsplits from the same picker", async () => {
+    await setup("/transactions?month=2026-11");
+    const pickBoth = async () => {
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select Sweetgreen Oakland" }));
+      await userEvent.click(screen.getByRole("checkbox", { name: "Select Happy Lemon" }));
+      await userEvent.click(screen.getByRole("button", { name: "Split 2" }));
+    };
+    await pickBoth();
+    expect(screen.queryByRole("button", { name: "Unsplit" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "No one in particular" }));
+    expect(await screen.findAllByTitle("Split evenly")).toHaveLength(2);
+    await pickBoth();
+    await userEvent.click(screen.getByRole("button", { name: "Unsplit" }));
+    await screen.findAllByText("$18.40");
+    expect(screen.queryAllByTitle("Split evenly")).toHaveLength(0);
   });
 });

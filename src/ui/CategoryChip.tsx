@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { setCategory } from "@/db/importer";
+import { REPAYMENT } from "@/core/split";
 import { createCategory, listCategories, type TxnRow } from "@/db/repo";
 import { CategoryPicker } from "./CategoryPicker";
 import { useData, useQuery } from "./data";
@@ -13,6 +14,9 @@ export function CategoryChip({ txn }: { txn: TxnRow }) {
 
   if (txn.kind === "income") {
     return <span className="rounded-md bg-[#E8F4EE] px-2.5 py-[3px] text-xs text-income">Income</span>;
+  }
+  if (txn.excludeReason === REPAYMENT) {
+    return <span className="rounded-md bg-[#EEF1FB] px-2.5 py-[3px] text-xs text-[#3B5BDB]">Repayment</span>;
   }
   if (txn.excluded) {
     return <span className="rounded-md bg-[#F1F0EE] px-2.5 py-[3px] text-xs text-sheet-faint">Excluded</span>;
