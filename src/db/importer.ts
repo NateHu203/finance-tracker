@@ -89,11 +89,15 @@ type RuleUpdate =
   | { id: number; exclude: true; kind: string; reason: string }
   | { id: number; exclude: false; categoryId: number | null };
 
-/** What re-applying the rules would change; rows categorized by hand are left out. */
+// exclude_reason values that record the user's own "Counts as spending" choice.
+const BY_YOU_OUT = "Excluded by you";
+const BY_YOU_IN = "Included by you";
+
+/** What re-applying the rules would change; categories you set and your "Counts as spending" choices are left alone. */
 async function planReapply(db: Db): Promise<RuleUpdate[]> {
   const rules = await loadRules(db);
-  const rows = await db.all<{ id: number; raw_desc: string; amount_cents: number; kind: AccountKind; category_id: number | null; excluded: number }>(
-    `SELECT t.id, t.raw_desc, t.amount_cents, a.kind, t.category_id, t.excluded
+  const rows = await db.all<{ id: number; raw_desc: string; amount_cents: number; kind: AccountKind; category_id: number | null; excluded: number; exclude_reason: string | null }>(
+    `SELECT t.id, t.raw_desc, t.amount_cents, a.kind, t.category_id, t.excluded, t.exclude_reason
      FROM txns t JOIN accounts a ON a.id = t.account_id WHERE t.category_source <> 'manual'`,
   );
   const cats = await categoryIdByName(db);
@@ -101,7 +105,8 @@ async function planReapply(db: Db): Promise<RuleUpdate[]> {
   for (const r of rows) {
     const rule = pickRule(r.raw_desc, rules);
     const k = classifyKind(r.amount_cents, r.kind, rule);
-    if (rule?.exclude && !r.excluded) {
+    const yourCall = r.exclude_reason === BY_YOU_OUT || r.exclude_reason === BY_YOU_IN;
+    if (rule?.exclude && !r.excluded && !yourCall) {
       out.push({ id: r.id, exclude: true, kind: k.kind, reason: k.reason ?? "Excluded" });
       continue;
     }
@@ -140,8 +145,9 @@ export async function setCategory(db: Db, txnId: number, categoryId: number, als
   await reapplyRules(db);
 }
 
+/** Your own call on "Counts as spending". Rules never override it (see planReapply). */
 export async function setExcluded(db: Db, txnId: number, excluded: boolean): Promise<void> {
-  await db.exec("UPDATE txns SET excluded = ?, exclude_reason = ? WHERE id = ?", [excluded, excluded ? "Excluded by you" : null, txnId]);
+  await db.exec("UPDATE txns SET excluded = ?, exclude_reason = ? WHERE id = ?", [excluded, excluded ? BY_YOU_OUT : BY_YOU_IN, txnId]);
 }
 
 /** Money received: counts as income, or (switched off) as a transfer from your own money. Never spending. */

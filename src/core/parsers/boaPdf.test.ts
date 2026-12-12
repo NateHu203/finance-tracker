@@ -11,7 +11,7 @@ GlobalWorkerOptions.workerSrc = path.join(__dirname, "../../../node_modules/pdfj
 type Txn = [date: string, desc: string, amount: string, wrapped?: string];
 
 /** A made-up BoA checking statement laid out like the real one: summary on page 1, the two tables on page 2. */
-function statement(opts: { begin?: string; end?: string; deposits?: Txn[]; withdrawals?: Txn[]; depositTotal?: string; withdrawalTotal?: string } = {}) {
+function statement(opts: { breakAfter?: number; begin?: string; end?: string; deposits?: Txn[]; withdrawals?: Txn[]; depositTotal?: string; withdrawalTotal?: string } = {}) {
   const deposits = opts.deposits ?? [["11/04/26", "Zelle payment from SAM DOE Conf# abc123", "500.00"]];
   const withdrawals = opts.withdrawals ?? [
     ["10/29/26", "PURCHASE 1028 APPLE.COM/BILL 866-712-7753 CA", "-9.99"],
@@ -29,20 +29,29 @@ function statement(opts: { begin?: string; end?: string; deposits?: Txn[]; withd
     [36, 280, "Ending balance on November 23, 2026"], [293, 280, opts.end ?? "$1,234.56"],
     [504, 11, "Page 1 of 2"],
   ];
-  const page2: PdfText[] = [[36, 760, "ALEX SAMPLE"], [99, 760, "Account # 0000 1111 2222"]];
+  let page2: PdfText[] = [[36, 760, "ALEX SAMPLE"], [99, 760, "Account # 0000 1111 2222"]];
+  const extra: PdfText[][] = [];
   let y = 660;
   const table = (title: string, rows: Txn[], totalLabel: string, total: string) => {
     page2.push([36, y, title]);
     y -= 12;
     page2.push([36, y, "Date"], [91, y, "Description"], [550, y, "Amount"]);
-    for (const [date, desc, amount, wrapped] of rows) {
+    rows.forEach(([date, desc, amount, wrapped], i) => {
+      if (title.startsWith("Withdrawals") && i === opts.breakAfter) {
+        // The table runs onto a new page, under a "continued" heading and the column header again.
+        page2.push([504, 9, "Page 2 of 3"]);
+        extra.push(page2);
+        page2 = [[36, 760, "ALEX SAMPLE"], [99, 760, "Account # 0000 1111 2222"], [36, 700, `${title} - continued`]];
+        y = 688;
+        page2.push([36, y, "Date"], [91, y, "Description"], [550, y, "Amount"]);
+      }
       y -= 18;
       page2.push([36, y, date], [91, y, desc], [540, y, amount]);
       if (wrapped) {
         y -= 11;
         page2.push([91, y, wrapped]);
       }
-    }
+    });
     y -= 20;
     page2.push([36, y, totalLabel], [525, y, total]);
     y -= 40;
@@ -50,7 +59,7 @@ function statement(opts: { begin?: string; end?: string; deposits?: Txn[]; withd
   table("Deposits and other additions", deposits, "Total deposits and other additions", opts.depositTotal ?? "$500.00");
   table("Withdrawals and other subtractions", withdrawals, "Total withdrawals and other subtractions", opts.withdrawalTotal ?? "-$265.44");
   page2.push([504, 9, "Page 2 of 2"]);
-  return makePdf([page1, page2]);
+  return makePdf([page1, ...extra, page2]);
 }
 
 const fixtures = path.join(__dirname, "../../../tests/fixtures");
@@ -81,6 +90,12 @@ describe("BoA checking PDF statement", () => {
     expect(st.txns[4].rawDesc).toMatch(/ PPD$/);
     expect(st.txns.every((t) => t.page === 2 && typeof t.line === "number")).toBe(true);
     expect(st.txns[1].line).toBeLessThan(st.txns[2].line!);
+  });
+
+  it("reads a table that continues onto the next page", async () => {
+    const st = await detectAndParse("s.pdf", statement({ breakAfter: 2 }));
+    expect(st.txns).toHaveLength(5);
+    expect(st.txns.map((t) => t.page)).toEqual([2, 2, 2, 3, 3]);
   });
 
   it("refuses a statement whose rows don't add up to a table's total", async () => {

@@ -10,6 +10,8 @@ export interface ExistingTxn {
   amountCents: number;
   descKey: string;
   rawDesc: string;
+  /** Periods of the statements this row came from; a pairing across days must fall inside one. */
+  coverage?: Array<[start: string, end: string]>;
 }
 
 export interface PlannedTxn extends ParsedTxn {
@@ -81,13 +83,21 @@ export function buildPreview(input: {
   const sameText = (e: ExistingTxn, x: (typeof planned)[number]) => e.descKey === x.descKey || compact(e.rawDesc) === compact(x.p.rawDesc);
 
   // Pair each row with an earlier import of the same charge: same amount and text, dated at
-  // most NEAR_DAYS apart (a CSV and a PDF can date one charge differently). Closest pairs win,
-  // and each existing row pairs once, so repeat purchases at the same price stay apart.
+  // most NEAR_DAYS apart (a CSV and a PDF can date one charge differently). Rows on different
+  // days only pair where the two files overlap: the earlier row lies in this file's period, or
+  // this row lies in the period of a file that holds the earlier one. So last month's coffee on
+  // the 30th never swallows this month's on the 1st. Closest pairs win, and each existing row
+  // pairs once, so repeat purchases at the same price stay apart.
+  const inside = (d: string, a: string, b: string) => d >= a && d <= b;
+  const overlaps = (e: ExistingTxn, d: string) =>
+    inside(e.txnDate, parsed.periodStart, parsed.periodEnd) || (e.coverage ?? []).some(([a, b]) => inside(d, a, b));
   const pairs: Array<{ i: number; e: ExistingTxn; gap: number }> = [];
   planned.forEach((x, i) => {
     for (const e of pool) {
       const gap = Math.abs(dayNum(e.txnDate) - dayNum(x.p.txnDate));
-      if (e.amountCents === x.p.amountCents && gap <= NEAR_DAYS && sameText(e, x)) pairs.push({ i, e, gap });
+      if (e.amountCents !== x.p.amountCents || gap > NEAR_DAYS || !sameText(e, x)) continue;
+      if (gap > 0 && !overlaps(e, x.p.txnDate)) continue;
+      pairs.push({ i, e, gap });
     }
   });
   pairs.sort((a, b) => a.gap - b.gap || a.i - b.i);

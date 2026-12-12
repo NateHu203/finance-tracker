@@ -13,10 +13,15 @@ export async function loadRules(db: Db): Promise<Rule[]> {
 }
 
 export async function existingTxns(db: Db): Promise<ExistingTxn[]> {
-  const rows = await db.all<{ id: number; name: AccountName; txn_date: string; amount_cents: number; desc_key: string; raw_desc: string }>(
-    "SELECT t.id, a.name, t.txn_date, t.amount_cents, t.desc_key, t.raw_desc FROM txns t JOIN accounts a ON a.id = t.account_id",
+  const rows = await db.all<{ id: number; name: AccountName; txn_date: string; amount_cents: number; desc_key: string; raw_desc: string; periods: string | null }>(
+    `SELECT t.id, a.name, t.txn_date, t.amount_cents, t.desc_key, t.raw_desc,
+       (SELECT group_concat(s.period_start || '..' || s.period_end, ',') FROM txn_sources ts JOIN statements s ON s.id = ts.statement_id WHERE ts.txn_id = t.id) AS periods
+     FROM txns t JOIN accounts a ON a.id = t.account_id`,
   );
-  return rows.map((r) => ({ id: r.id, accountName: r.name, txnDate: r.txn_date, amountCents: r.amount_cents, descKey: r.desc_key, rawDesc: r.raw_desc }));
+  return rows.map((r) => ({
+    id: r.id, accountName: r.name, txnDate: r.txn_date, amountCents: r.amount_cents, descKey: r.desc_key, rawDesc: r.raw_desc,
+    coverage: (r.periods ?? "").split(",").filter(Boolean).map((p) => p.split("..") as [string, string]),
+  }));
 }
 
 export async function existingShas(db: Db): Promise<Set<string>> {

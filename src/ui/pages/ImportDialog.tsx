@@ -88,6 +88,8 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
 
   const ready = step.kind === "ready" ? step : null;
   const importCount = ready ? ready.preview.newTxns.length + ready.preview.uncertain.filter((u) => (same[u.parsed.ordinal] ?? "new") === "new").length : 0;
+  // Nothing new, but the rows are already here: keep the file so it shows as a source and undo stays correct.
+  const linksOnly = !!ready && importCount === 0 && (ready.preview.duplicates.length > 0 || ready.preview.uncertain.length > 0);
   const merchants = ready?.preview.newMerchants ?? [];
   const shown = showAll ? merchants : merchants.slice(0, SHOWN_MERCHANTS);
   const isCard = ready && accountKind(ready.parsed.accountName) === "credit_card";
@@ -211,11 +213,11 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
                 </button>
               )}
               <button
-                disabled={busy || importCount === 0}
+                disabled={busy || (importCount === 0 && !linksOnly)}
                 onClick={() => run(true)}
                 className="rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97] disabled:opacity-50"
               >
-                {importCount === 0 ? "Nothing new to import" : `Import ${importCount}`}
+                {importCount > 0 ? `Import ${importCount}` : linksOnly ? "Add as another source" : "Nothing new to import"}
               </button>
             </div>
           </>

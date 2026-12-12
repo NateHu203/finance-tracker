@@ -48,9 +48,10 @@ export function parseBoaPdf(lines: PdfLine[]): ParsedStatement {
   let last: { t: ParsedTxn; l: PdfLine } | null = null;
   for (const l of lines) {
     if (/^Date Description Amount$/.test(l.text)) {
+      // Repeated under a "- continued" heading when a table runs onto the next page: same table, same sum.
+      if (!inTable) tableSum = 0;
       inTable = true;
       descX = l.parts[1].x;
-      tableSum = 0;
       last = null;
       continue;
     }

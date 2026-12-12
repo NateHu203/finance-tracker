@@ -150,7 +150,27 @@ describe("setCategory / reapplyRules / setExcluded", () => {
     await setExcluded(db, id, true);
     expect(await db.all("SELECT excluded, exclude_reason FROM txns")).toEqual([{ excluded: 1, exclude_reason: "Excluded by you" }]);
     await setExcluded(db, id, false);
-    expect(await db.all("SELECT excluded, exclude_reason FROM txns")).toEqual([{ excluded: 0, exclude_reason: null }]);
+    expect(await db.all("SELECT excluded FROM txns")).toEqual([{ excluded: 0 }]);
+  });
+
+  it("a row you count as spending stays counted when the rules run again", async () => {
+    const db = await fresh();
+    // A real purchase whose text happens to match the built-in "ONLINE PAYMENT" exclude rule.
+    await importFile(db, card([t("2026-11-02", 2500, "ACME ONLINE PAYMENT SVC")]), "a");
+    const [{ id, excluded }] = await db.all<{ id: number; excluded: number }>("SELECT id, excluded FROM txns");
+    expect(excluded).toBe(1);
+    await setExcluded(db, id, false);
+    await reapplyRules(db);
+    expect(await db.all("SELECT excluded FROM txns")).toEqual([{ excluded: 0 }]);
+  });
+
+  it("a row you leave out of spending stays out when the rules run again", async () => {
+    const db = await fresh();
+    await importFile(db, card([t("2026-11-02", 650, "BLUE BOTTLE")]), "a");
+    const [{ id }] = await db.all<{ id: number }>("SELECT id FROM txns");
+    await setExcluded(db, id, true);
+    await reapplyRules(db);
+    expect(await db.all("SELECT excluded FROM txns")).toEqual([{ excluded: 1 }]);
   });
 });
 

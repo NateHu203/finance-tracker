@@ -45,4 +45,17 @@ describe("Import", () => {
     drop("stmt-again.csv", boa);
     expect(await screen.findByText(/^This file was already imported on [A-Z][a-z]{2} \d{1,2}, \d{4}\.$/)).toBeInTheDocument();
   });
+
+  it("a file whose rows are all already imported can still be added as another source", async () => {
+    const db = await setup();
+    drop("stmt.csv", boa);
+    await userEvent.click(await screen.findByRole("button", { name: "Import 6" }));
+    await screen.findByRole("radiogroup", { name: "Month" });
+    // Same rows, different file (e.g. the PDF of a month already imported as CSV).
+    drop("stmt-copy.csv", new Uint8Array([...boa, 10]));
+    await userEvent.click(await screen.findByRole("button", { name: "Add as another source" }));
+    await waitFor(async () => expect((await db.all<{ n: number }>("SELECT count(*) n FROM statements"))[0].n).toBe(2));
+    expect((await db.all<{ n: number }>("SELECT count(*) n FROM txns"))[0].n).toBe(6);
+    expect((await db.all<{ n: number }>("SELECT count(*) n FROM txn_sources"))[0].n).toBe(12);
+  });
 });

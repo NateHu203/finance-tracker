@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatCents } from "@/core/money";
-import { categoryTotals, dailyTotals, hasIncome, monthIncome, monthsWithData, paceSeries, pickOverviewMonth, prevMonth } from "@/core/stats";
+import { categoryTotals, dailyTotals, daysIn, hasIncome, monthIncome, monthsWithData, paceSeries, pickOverviewMonth, prevMonth } from "@/core/stats";
 import { listCategories, recentTxns, spendRows, type TxnRow } from "@/db/repo";
 import { CategoryIcon } from "../categoryIcon";
 import { PaceChart } from "../charts/PaceChart";
@@ -161,7 +161,8 @@ export function Overview({ onImport }: { onImport: () => void }) {
   const dataThrough = !view.isComplete && view.asOf < today;
 
   const [whole, cents] = formatCents(shown).split(".");
-  const income = hasIncome(spend) ? monthIncome(spend, view.month, view.asOf) : null;
+  // All money received this month so far: a paycheck after the last purchase still counts.
+  const income = hasIncome(spend) ? monthIncome(spend, view.month, `${view.month}-${daysIn(view.month)}`) : null;
   const net = income === null ? null : income - total;
 
   return (

@@ -44,6 +44,21 @@ describe("buildPreview", () => {
     expect(p.newTxns.map((n) => n.txnDate)).toEqual(["2026-11-15"]);
   });
 
+  it("a charge just after last month's statement ended is new, even next to the same charge in it", () => {
+    const coffee = "TST* PHIN COFFEE HOUSE - 857-275-5895 MA";
+    const october = existingFrom([t("2026-10-30", 450, coffee)]).map((e) => ({ ...e, coverage: [["2026-10-01", "2026-10-31"] as [string, string]] }));
+    const p = preview(card([t("2026-11-01", 450, coffee)]), october);
+    expect(p.duplicates).toHaveLength(0);
+    expect(p.newTxns).toHaveLength(1);
+  });
+
+  it("a CSV row dated just before the PDF's cycle still pairs, since the PDF row falls inside the CSV's period", () => {
+    const coffee = "TST* PHIN COFFEE HOUSE - 857-275-5895 MA";
+    const csv = existingFrom([t("2026-11-04", 1724, coffee)]).map((e) => ({ ...e, coverage: [["2026-11-02", "2026-11-28"] as [string, string]] }));
+    const pdf = { ...card([t("2026-11-05", 1724, coffee)]), periodStart: "2026-11-05", periodEnd: "2026-12-04" };
+    expect(preview(pdf, csv).duplicates).toHaveLength(1);
+  });
+
   it("the same price at the same place more than three days apart is a new charge", () => {
     const coffee = "TST* PHIN COFFEE HOUSE - 857-275-5895 MA";
     const p = preview(card([t("2026-11-10", 1953, coffee)]), existingFrom([t("2026-11-06", 1953, coffee)]));

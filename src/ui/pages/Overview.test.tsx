@@ -41,6 +41,14 @@ describe("Overview", () => {
     expect(screen.getByRole("group", { name: "Net" })).toHaveTextContent("+$2,480.00");
   });
 
+  it("this month's income counts even when it arrives after the last purchase", async () => {
+    const db = await dbWith([["2026-12-02", 7000, "Dining"]]);
+    await addIncome(db, "2026-12-05", -260000);
+    show(db);
+    expect(await screen.findByRole("group", { name: "Income" })).toHaveTextContent("$2,600.00");
+    expect(screen.getByRole("group", { name: "Net" })).toHaveTextContent("+$2,530.00");
+  });
+
   it("shows a net loss with a minus sign", async () => {
     const db = await dbWith([["2026-11-04", 50000, "Dining"]]);
     await addIncome(db, "2026-11-05", -10000);
