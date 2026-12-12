@@ -1,3 +1,4 @@
+import { dayNum } from "./dates";
 import { descriptionKey, normalizeMerchant } from "./merchant";
 import { classifyKind, pickRule } from "./rules";
 import type { AccountKind, AccountName, ParsedStatement, ParsedTxn, Rule, TxnKind } from "./types";
@@ -8,6 +9,7 @@ export interface ExistingTxn {
   txnDate: string;
   amountCents: number;
   descKey: string;
+  rawDesc: string;
 }
 
 export interface PlannedTxn extends ParsedTxn {
@@ -54,6 +56,10 @@ function plan(p: ParsedTxn, account: AccountKind, rules: Rule[]): PlannedTxn & {
  * coffees on one day stay two. Same account/date/amount but a different
  * description goes to `uncertain` for the user to decide.
  */
+const NEAR_DAYS = 3;
+/** Letters and digits only: "KITCHENBrookline MA" and "KITCHEN Brookline MA" read the same. */
+const compact = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
 export function buildPreview(input: {
   parsed: ParsedStatement;
   sha256: string;
@@ -71,24 +77,43 @@ export function buildPreview(input: {
   const out = { ...empty, newTxns: [] as PlannedTxn[], duplicates: [] as ImportPreview["duplicates"], uncertain: [] as ImportPreview["uncertain"] };
   const merchants = new Map<string, ImportPreview["newMerchants"][number]>();
 
-  for (const p of [...parsed.txns].sort((a, b) => a.ordinal - b.ordinal)) {
-    const { matched, ...planned } = plan(p, account, rules);
-    const sameDay = pool.filter((e) => !used.has(e.id) && e.txnDate === p.txnDate && e.amountCents === p.amountCents);
-    const exact = sameDay.find((e) => e.descKey === planned.descKey);
-    if (exact) {
-      used.add(exact.id);
-      out.duplicates.push({ parsed: p, existingId: exact.id });
-      continue;
+  const planned = [...parsed.txns].sort((a, b) => a.ordinal - b.ordinal).map((p) => ({ p, ...plan(p, account, rules) }));
+  const sameText = (e: ExistingTxn, x: (typeof planned)[number]) => e.descKey === x.descKey || compact(e.rawDesc) === compact(x.p.rawDesc);
+
+  // Pair each row with an earlier import of the same charge: same amount and text, dated at
+  // most NEAR_DAYS apart (a CSV and a PDF can date one charge differently). Closest pairs win,
+  // and each existing row pairs once, so repeat purchases at the same price stay apart.
+  const pairs: Array<{ i: number; e: ExistingTxn; gap: number }> = [];
+  planned.forEach((x, i) => {
+    for (const e of pool) {
+      const gap = Math.abs(dayNum(e.txnDate) - dayNum(x.p.txnDate));
+      if (e.amountCents === x.p.amountCents && gap <= NEAR_DAYS && sameText(e, x)) pairs.push({ i, e, gap });
     }
-    if (sameDay.length > 0) {
-      out.uncertain.push({ parsed: planned, candidates: sameDay.map((e) => e.id) });
-      continue;
-    }
-    out.newTxns.push(planned);
-    if (planned.excluded) out.excludedCount++;
-    else if (!matched && !merchants.has(planned.merchant)) {
-      merchants.set(planned.merchant, { merchant: planned.merchant, rawDesc: p.rawDesc, amountCents: p.amountCents });
-    }
+  });
+  pairs.sort((a, b) => a.gap - b.gap || a.i - b.i);
+  const pairedWith = new Map<number, number>();
+  for (const { i, e } of pairs) {
+    if (pairedWith.has(i) || used.has(e.id)) continue;
+    pairedWith.set(i, e.id);
+    used.add(e.id);
   }
+
+  planned.forEach(({ p, matched, ...rest }, i) => {
+    const existingId = pairedWith.get(i);
+    if (existingId !== undefined) {
+      out.duplicates.push({ parsed: p, existingId });
+      return;
+    }
+    const sameDay = pool.filter((e) => !used.has(e.id) && e.txnDate === p.txnDate && e.amountCents === p.amountCents);
+    if (sameDay.length > 0) {
+      out.uncertain.push({ parsed: rest, candidates: sameDay.map((e) => e.id) });
+      return;
+    }
+    out.newTxns.push(rest);
+    if (rest.excluded) out.excludedCount++;
+    else if (!matched && !merchants.has(rest.merchant)) {
+      merchants.set(rest.merchant, { merchant: rest.merchant, rawDesc: p.rawDesc, amountCents: p.amountCents });
+    }
+  });
   return { ...out, newMerchants: [...merchants.values()] };
 }

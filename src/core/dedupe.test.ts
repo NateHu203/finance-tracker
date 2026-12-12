@@ -16,12 +16,40 @@ const card = (txns: ParsedTxn[]): ParsedStatement => ({
 });
 let nextId = 100;
 const existingFrom = (txns: ParsedTxn[], accountName: ExistingTxn["accountName"] = "Robinhood Gold"): ExistingTxn[] =>
-  txns.map((x) => ({ id: nextId++, accountName, txnDate: x.txnDate, amountCents: x.amountCents, descKey: descriptionKey(x.rawDesc) }));
+  txns.map((x) => ({ id: nextId++, accountName, txnDate: x.txnDate, amountCents: x.amountCents, descKey: descriptionKey(x.rawDesc), rawDesc: x.rawDesc }));
 
 const preview = (parsed: ParsedStatement, existing: ExistingTxn[] = [], existingShas = new Set<string>(), sha256 = "s1") =>
   buildPreview({ parsed, sha256, existingShas, existing, rules });
 
 describe("buildPreview", () => {
+  it("the same charge dated a day apart in the CSV and the PDF is a duplicate", () => {
+    const csv = existingFrom([t("2026-11-04", 1724, "TST* PHIN COFFEE HOUSE - 857-275-5895 MA")]);
+    const p = preview(card([t("2026-11-05", 1724, "TST* PHIN COFFEE HOUSE - 857-275-5895 MA")]), csv);
+    expect(p.duplicates).toHaveLength(1);
+    expect(p.newTxns).toHaveLength(0);
+  });
+
+  it("text that differs only in spacing is the same charge", () => {
+    const csv = existingFrom([t("2026-11-09", 5429, "SQ *NORINORI TEST KITCHENBrookline MA"), t("2026-11-25", 2784, "Laderach USA Inc LaderachBoston MA")]);
+    const p = preview(card([t("2026-11-09", 5429, "SQ *NORINORI TEST KITCHEN Brookline MA"), t("2026-11-26", 2784, "Laderach USA Inc Laderach Boston MA")]), csv);
+    expect(p.duplicates).toHaveLength(2);
+    expect(p.uncertain).toHaveLength(0);
+  });
+
+  it("a daily coffee at the same price pairs each charge with its nearest twin, once", () => {
+    const coffee = "TST* PHIN COFFEE HOUSE - 857-275-5895 MA";
+    const csv = existingFrom([t("2026-11-06", 1953, coffee), t("2026-11-11", 1953, coffee), t("2026-11-13", 1953, coffee)]);
+    const p = preview(card([t("2026-11-07", 1953, coffee), t("2026-11-12", 1953, coffee), t("2026-11-14", 1953, coffee), t("2026-11-15", 1953, coffee)]), csv);
+    expect(p.duplicates.map((d) => d.parsed.txnDate)).toEqual(["2026-11-07", "2026-11-12", "2026-11-14"]);
+    expect(p.newTxns.map((n) => n.txnDate)).toEqual(["2026-11-15"]);
+  });
+
+  it("the same price at the same place more than three days apart is a new charge", () => {
+    const coffee = "TST* PHIN COFFEE HOUSE - 857-275-5895 MA";
+    const p = preview(card([t("2026-11-10", 1953, coffee)]), existingFrom([t("2026-11-06", 1953, coffee)]));
+    expect(p.newTxns).toHaveLength(1);
+  });
+
   beforeEach(() => { ord = 0; });
 
   it("same sha256 means the whole file was already imported", () => {

@@ -10,7 +10,7 @@ aside first.
 | 1 | Open the app with no data. | Welcome screen: "Drop your first statement here", "Choose file", "Statements stay on this Mac. Nothing is uploaded." Sidebar visible; Overview link leads back here. |
 | 2 | Drop `tests/fixtures/boa-sample.csv` on the window. | "Import November statement", BoA Checking · boa-sample.csv. Stats: 6 new, 0 already imported, 3 transfers and income excluded. Merchant list shows the ATM / Zelle rows. |
 | 3 | Click "Import 6". | Lands on Overview for November. Total counts only the spending rows (Trader Joe's, ATM, Zelle out). |
-| 4 | Drop a Robinhood Gold CSV export, then a BoA checking PDF statement. | Both import. Card payments, brokerage transfers and money received are excluded. A Robinhood **PDF** shows "Robinhood PDF statements can't be read yet. Export the CSV from Robinhood instead." and writes nothing. |
+| 4 | Drop a Robinhood Gold CSV export, the Robinhood PDF statement for an overlapping month, and a BoA checking PDF. | All import. Charges the CSV and PDF share (even dated a day apart) are counted once; importing in the other order gives the same totals. Card payments and brokerage transfers are excluded; money received shows as green income. |
 | 5 | Drop `boa-sample.csv` again. | "This file was already imported on <date>." Nothing written. |
 | 6 | Drop a PNG or any non-statement file. | "This isn't a Robinhood or BoA statement." Nothing written. |
 | 7 | Transactions: on an uncategorized row click "Categorize", tick "Always put … in …", pick a category. | Row shows the category; Rules lists a "You" rule for that text; other rows with the same text change too. |
