@@ -1,0 +1,66 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { MoreHorizontal } from "lucide-react";
+
+/** Page title row; the empty space drags the window. */
+export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div data-tauri-drag-region className="flex shrink-0 items-center gap-3 px-8 pt-6 pb-2">
+      <h1 className="mr-auto text-[26px] font-bold tracking-[-.02em] text-sheet-hi">{title}</h1>
+      {children}
+    </div>
+  );
+}
+
+export const primaryButton = "rounded-md bg-[#1B1C1F] px-3.5 py-[7px] text-[12.5px] font-bold text-sheet transition-transform duration-200 active:scale-[.97] disabled:opacity-50";
+export const quietButton = "rounded-md px-3 py-[7px] text-[12.5px] text-sheet-ink shadow-[inset_0_0_0_1px_#D9D8D4] transition-colors duration-150 hover:bg-black/[.05] disabled:opacity-50";
+export const field = "rounded-md h-9 bg-white px-2.5 text-[13px] text-sheet-ink shadow-[inset_0_0_0_1px_#E3E2DF] outline-none placeholder:text-sheet-faint focus-visible:shadow-[inset_0_0_0_1px_#3B5BDB]";
+export const table = "w-full border-collapse text-[13px] [&_th]:text-left [&_thead_th]:py-2 [&_thead_th]:text-xs [&_thead_th]:font-medium [&_thead_th]:text-sheet-faint [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_td]:py-2.5 [&_tbody_th]:py-2.5 [&_tbody_th]:font-medium";
+
+/** Closes on outside click or Escape. */
+function useDismiss(onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [onClose]);
+  return ref;
+}
+
+/** A ⋯ button with a menu of actions. */
+export function RowMenu({ label, open, onOpen, onClose, children }: { label: string; open: boolean; onOpen: () => void; onClose: () => void; children: ReactNode }) {
+  return (
+    <span className="relative inline-flex">
+      <button aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); open ? onClose() : onOpen(); }} className="rounded-md p-1 text-sheet-muted hover:text-sheet-ink">
+        <MoreHorizontal size={16} aria-hidden />
+      </button>
+      {open && <Menu label={label} onClose={onClose}>{children}</Menu>}
+    </span>
+  );
+}
+
+function Menu({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useDismiss(onClose);
+  return (
+    <div ref={ref} role="menu" aria-label={label} onClick={(e) => e.stopPropagation()} className="absolute top-full right-0 z-40 mt-1 w-[210px] rounded-lg [&_[role=menuitem]]:rounded-md bg-popover p-1.5 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_16px_34px_-12px_rgba(0,0,0,.18)] [&_[role=menuitem]]:block [&_[role=menuitem]]:w-full [&_[role=menuitem]]:px-2.5 [&_[role=menuitem]]:py-2 [&_[role=menuitem]]:text-left [&_[role=menuitem]:hover]:bg-black/[.06]">
+      {children}
+    </div>
+  );
+}
+
+/** A small modal over the sheet. `alert` makes it an alertdialog (for destructive confirmations). */
+export function Modal({ label, alert, onClose, children }: { label: string; alert?: boolean; onClose: () => void; children: ReactNode }) {
+  const ref = useDismiss(onClose);
+  return (
+    <div className="absolute inset-0 z-40 grid place-items-center bg-black/20">
+      <div ref={ref} role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-label={label} className="w-[380px] rounded-xl bg-white p-6 text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)]">
+        {children}
+      </div>
+    </div>
+  );
+}

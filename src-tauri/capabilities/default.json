@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "opener:default",
+    { "identifier": "opener:allow-open-path", "allow": [{ "path": "$APPDATA/**" }, { "path": "$TEMP/**" }] },
+    "dialog:default",
+    "updater:default",
+    "process:allow-restart",
+    "fs:default",
+    { "identifier": "fs:allow-read-file", "allow": [{ "path": "**" }] },
+    { "identifier": "fs:allow-write-file", "allow": [{ "path": "$APPDATA/**" }, { "path": "$TEMP/**" }] },
+    { "identifier": "fs:allow-mkdir", "allow": [{ "path": "$APPDATA/**" }] },
+    { "identifier": "fs:allow-copy-file", "allow": [{ "path": "$APPDATA/**" }, { "path": "$TEMP/**" }] },
+    { "identifier": "fs:allow-remove", "allow": [{ "path": "$APPDATA/**" }] },
+    { "identifier": "fs:allow-exists", "allow": [{ "path": "$APPDATA/**" }] }
+  ]
+}

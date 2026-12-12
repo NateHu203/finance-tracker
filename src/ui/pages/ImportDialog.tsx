@@ -1,0 +1,228 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChevronDown, X } from "lucide-react";
+import { accountKind, buildPreview, type ImportPreview } from "@/core/dedupe";
+import { formatCents } from "@/core/money";
+import { detectAndParse, UnsupportedFileError } from "@/core/parsers/detect";
+import type { ParsedStatement } from "@/core/types";
+import { commitImport } from "@/db/importer";
+import { existingShas, existingTxns, listCategories, loadRules } from "@/db/repo";
+import { useData, useQuery } from "../data";
+import { sha256, storeStatementFile, type DroppedFile } from "../platform";
+import { CardIcon } from "../shell/AppShell";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const shortDate = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3)} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}`;
+const SHOWN_MERCHANTS = 4;
+
+/** The month most of the statement's transactions fall in. */
+function statementMonth(p: ParsedStatement): string {
+  const counts = new Map<string, number>();
+  for (const t of p.txns) counts.set(t.txnDate.slice(0, 7), (counts.get(t.txnDate.slice(0, 7)) ?? 0) + 1);
+  const [m] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? [p.periodEnd.slice(0, 7)];
+  return MONTHS[Number(m.slice(5, 7)) - 1];
+}
+
+type Step =
+  | { kind: "reading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; sha: string; parsed: ParsedStatement; preview: ImportPreview };
+
+export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose: () => void }) {
+  const { db, changed } = useData();
+  const navigate = useNavigate();
+  const categories = useQuery(listCategories, []) ?? [];
+  const [index, setIndex] = useState(0);
+  const [step, setStep] = useState<Step>({ kind: "reading" });
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const [same, setSame] = useState<Record<number, "new" | number>>({});
+  const [showAll, setShowAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const file = files[index];
+
+  useEffect(() => {
+    let live = true;
+    setStep({ kind: "reading" });
+    setChoices({});
+    setSame({});
+    setShowAll(false);
+    (async () => {
+      const sha = await sha256(file.bytes);
+      const [prior] = await db.all<{ imported_at: string }>("SELECT imported_at FROM statements WHERE sha256 = ?", [sha]);
+      if (prior) return { kind: "error", message: `This file was already imported on ${shortDate(prior.imported_at)}.` } as Step;
+      const parsed = await detectAndParse(file.name, file.bytes);
+      const preview = buildPreview({ parsed, sha256: sha, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
+      return { kind: "ready", sha, parsed, preview } as Step;
+    })().then(
+      (s) => live && setStep(s),
+      (e) => live && setStep({ kind: "error", message: e instanceof UnsupportedFileError ? e.message : `Couldn't read ${file.name}: ${String(e?.message ?? e)}` }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [db, file]);
+
+  const next = () => (index + 1 < files.length ? setIndex(index + 1) : onClose());
+
+  const run = async (withChoices: boolean) => {
+    if (step.kind !== "ready") return;
+    setBusy(true);
+    try {
+      const storedPath = await storeStatementFile(file, step.sha);
+      const { statementId } = await commitImport(db, {
+        preview: step.preview,
+        parsed: step.parsed,
+        file: { name: file.name, sha256: step.sha, storedPath },
+        merchantChoices: withChoices ? Object.fromEntries(Object.entries(choices).filter(([, c]) => c)) : {},
+        uncertainChoices: same,
+      });
+      changed();
+      navigate(withChoices ? "/overview" : `/transactions?statement=${statementId}&category=none`);
+      next();
+    } catch (e) {
+      setStep({ kind: "error", message: `Couldn't import ${file.name}: ${String((e as Error)?.message ?? e)}` });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ready = step.kind === "ready" ? step : null;
+  const importCount = ready ? ready.preview.newTxns.length + ready.preview.uncertain.filter((u) => (same[u.parsed.ordinal] ?? "new") === "new").length : 0;
+  // Nothing new, but the rows are already here: keep the file so it shows as a source and undo stays correct.
+  const linksOnly = !!ready && importCount === 0 && (ready.preview.duplicates.length > 0 || ready.preview.uncertain.length > 0);
+  const merchants = ready?.preview.newMerchants ?? [];
+  const shown = showAll ? merchants : merchants.slice(0, SHOWN_MERCHANTS);
+  const isCard = ready && accountKind(ready.parsed.accountName) === "credit_card";
+
+  return (
+    <div className="absolute inset-0 z-40 grid place-items-center bg-black/20 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="import-title"
+        className="max-h-[86%] w-[560px] rounded-xl overflow-y-auto bg-white px-7 pt-6 pb-5 text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)] animate-[drawer-in_.25s_var(--ease)]"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 id="import-title" className="text-xl font-bold tracking-[-.01em] text-sheet-hi">
+              {ready ? `Import ${statementMonth(ready.parsed)} statement` : step.kind === "error" ? "Can't import this file" : "Reading statement…"}
+            </h1>
+            <p className="mt-1.5 flex items-center gap-2 truncate text-[13px] text-sheet-muted">
+              {ready && <CardIcon name={ready.parsed.accountName} />}
+              {ready ? `${ready.parsed.accountName} · ` : ""}
+              {file.name}
+              {files.length > 1 && <span className="text-sheet-faint">· file {index + 1} of {files.length}</span>}
+            </p>
+          </div>
+          <button aria-label="Close" onClick={onClose} className="p-1 text-sheet-muted hover:text-sheet-ink">
+            <X size={16} aria-hidden />
+          </button>
+        </div>
+
+        {step.kind === "error" && (
+          <>
+            <p role="alert" className="mt-5 text-sheet-ink">{step.message}</p>
+            <div className="mt-6 flex justify-end">
+              <button onClick={next} className="rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet">
+                {index + 1 < files.length ? "Next file" : "Close"}
+              </button>
+            </div>
+          </>
+        )}
+
+        {ready && (
+          <>
+            <div className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-line">
+              {[
+                [importCount, "New transactions", true],
+                [ready.preview.duplicates.length, "Already imported", false],
+                [ready.preview.excludedCount, isCard ? "Payments excluded" : "Income and transfers, not spending", false],
+              ].map(([n, label, ink]) => (
+                <div key={label as string} className="bg-white py-3 pr-3 first:pl-0 [&:not(:first-child)]:pl-4">
+                  <b className={`num block text-2xl font-medium ${ink ? "text-sheet-hi" : "text-sheet-muted"}`}>{n as number}</b>
+                  <span className="text-xs text-sheet-muted">{label as string}</span>
+                </div>
+              ))}
+            </div>
+
+            {ready.preview.uncertain.length > 0 && (
+              <>
+                <h2 className="mt-6 font-bold">{ready.preview.uncertain.length} possible {ready.preview.uncertain.length === 1 ? "duplicate" : "duplicates"}</h2>
+                <p className="mt-1 text-[13px] text-sheet-muted">Same date and amount as a transaction you already have, with different text.</p>
+                {ready.preview.uncertain.map((u) => {
+                  const choice = same[u.parsed.ordinal] ?? "new";
+                  return (
+                    <div key={u.parsed.ordinal} className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-line py-2">
+                      <span className="truncate font-mono text-xs">{u.parsed.rawDesc}</span>
+                      <span className="num text-[13px] text-sheet-muted">{formatCents(u.parsed.amountCents)}</span>
+                      <span role="radiogroup" aria-label={`${u.parsed.rawDesc}: same or new`} className="flex text-xs">
+                        {([["Same as existing", u.candidates[0]], ["New", "new"]] as const).map(([label, value]) => (
+                          <button
+                            key={label}
+                            role="radio"
+                            aria-checked={choice === value}
+                            onClick={() => setSame((s) => ({ ...s, [u.parsed.ordinal]: value }))}
+                            className={`rounded-md px-2.5 py-1 ${choice === value ? "bg-[#FFFFFF] text-ink" : "text-sheet-muted hover:text-sheet-ink"}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </span>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+
+            {merchants.length > 0 && (
+              <>
+                <h2 className="mt-6 font-bold">
+                  {merchants.length} new {merchants.length === 1 ? "merchant" : "merchants"}
+                </h2>
+                <p className="mt-1 text-[13px] text-sheet-muted">Pick a category once and it's remembered next time.</p>
+                {shown.map((m) => (
+                  <div key={m.merchant} className="grid grid-cols-[1fr_auto_150px] items-center gap-3 border-b border-line py-2">
+                    <span className="truncate font-mono text-xs">{m.rawDesc}</span>
+                    <span className="num text-[13px] text-sheet-muted">{formatCents(m.amountCents)}</span>
+                    <span className="relative">
+                      <select
+                        aria-label={`Category for ${m.merchant}`}
+                        value={choices[m.merchant] ?? ""}
+                        onChange={(e) => setChoices((c) => ({ ...c, [m.merchant]: e.target.value }))}
+                        className="h-8 w-full appearance-none rounded-md bg-[#F1F0EE] pr-7 pl-2.5 text-[13px] text-sheet-ink outline-none focus-visible:shadow-[inset_0_0_0_1px_#3B5BDB]"
+                      >
+                        <option value="">Choose</option>
+                        {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                      </select>
+                      <ChevronDown size={13} aria-hidden className="pointer-events-none absolute top-2.5 right-2 text-sheet-muted" />
+                    </span>
+                  </div>
+                ))}
+                {!showAll && merchants.length > SHOWN_MERCHANTS && (
+                  <button onClick={() => setShowAll(true)} className="mt-2 text-[13px] text-sheet-muted hover:text-sheet-ink">
+                    Show {merchants.length - SHOWN_MERCHANTS} more
+                  </button>
+                )}
+              </>
+            )}
+
+            <div className="mt-7 flex items-center justify-end gap-5">
+              {merchants.length > 0 && (
+                <button disabled={busy} onClick={() => run(false)} className="text-[13px] text-sheet-muted hover:text-sheet-ink disabled:opacity-50">
+                  Skip for now
+                </button>
+              )}
+              <button
+                disabled={busy || (importCount === 0 && !linksOnly)}
+                onClick={() => run(true)}
+                className="rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97] disabled:opacity-50"
+              >
+                {importCount > 0 ? `Import ${importCount}` : linksOnly ? "Add as another source" : "Nothing new to import"}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
