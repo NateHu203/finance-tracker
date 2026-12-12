@@ -2,7 +2,7 @@ import { buildPreview } from "@/core/dedupe";
 import type { ParsedStatement, ParsedTxn } from "@/core/types";
 import { migrate, type Db } from "./db";
 import { openTestDb } from "./sqliteTest";
-import { commitImport, reapplyRules, setCategory, setCountsAsIncome, setExcluded, undoImport } from "./importer";
+import { commitImport, reapplyRules, setCategory, setCategoryMany, setCountsAsIncome, setExcluded, undoImport } from "./importer";
 import { existingShas, existingTxns, loadRules } from "./repo";
 
 let ord = 0;
@@ -171,6 +171,21 @@ describe("setCategory / reapplyRules / setExcluded", () => {
     await setExcluded(db, id, true);
     await reapplyRules(db);
     expect(await db.all("SELECT excluded FROM txns")).toEqual([{ excluded: 1 }]);
+  });
+});
+
+describe("setCategoryMany", () => {
+  it("sets one category on several rows, and with Always adds a rule per merchant", async () => {
+    const db = await fresh();
+    await importFile(db, card([t("2026-11-02", 650, "BLUE BOTTLE #4 OAKLAND CA"), t("2026-11-03", 900, "TST* PHIN COFFEE HOUSE - ALLSTON MA")]), "a");
+    const ids = (await db.all<{ id: number }>("SELECT id FROM txns ORDER BY id")).map((r) => r.id);
+    const [{ id: dining }] = await db.all<{ id: number }>("SELECT id FROM categories WHERE name = 'Dining'");
+    await setCategoryMany(db, ids, dining, true);
+    expect(await db.all("SELECT category_id, category_source FROM txns")).toEqual([
+      { category_id: dining, category_source: "manual" },
+      { category_id: dining, category_source: "manual" },
+    ]);
+    expect(await db.all("SELECT pattern FROM rules WHERE source = 'user' ORDER BY pattern")).toEqual([{ pattern: "BLUE BOTTLE" }, { pattern: "PHIN COFFEE HOUSE" }]);
   });
 });
 

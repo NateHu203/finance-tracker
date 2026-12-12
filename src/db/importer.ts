@@ -137,6 +137,19 @@ export async function reapplyRules(db: Db): Promise<number> {
   });
 }
 
+/** One category for several transactions; with `alsoCreateRule`, a rule for each of their merchants. */
+export async function setCategoryMany(db: Db, txnIds: number[], categoryId: number, alsoCreateRule: boolean): Promise<void> {
+  if (txnIds.length === 0) return;
+  await db.tx(async () => {
+    const marks = txnIds.map(() => "?").join(",");
+    await db.exec(`UPDATE txns SET category_id = ?, category_source = 'manual' WHERE id IN (${marks})`, [categoryId, ...txnIds]);
+    if (!alsoCreateRule) return;
+    const rows = await db.all<{ raw_desc: string }>(`SELECT raw_desc FROM txns WHERE id IN (${marks})`, txnIds);
+    for (const pattern of new Set(rows.map((r) => rulePattern(r.raw_desc)))) await upsertUserRule(db, pattern, categoryId);
+  });
+  if (alsoCreateRule) await reapplyRules(db);
+}
+
 export async function setCategory(db: Db, txnId: number, categoryId: number, alsoCreateRule: boolean): Promise<void> {
   await db.exec("UPDATE txns SET category_id = ?, category_source = 'manual' WHERE id = ?", [categoryId, txnId]);
   if (!alsoCreateRule) return;

@@ -97,4 +97,43 @@ describe("Transactions", () => {
     expect(within(panel).getAllByText("Page 2, line 16")).toHaveLength(1);
     expect(id).toBeGreaterThan(0);
   });
+
+  it("categorizes several selected transactions at once", async () => {
+    const { db } = await setup("/transactions");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Select Sweetgreen Oakland" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Happy Lemon" }));
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Categorize 2" }));
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Choose category" })).getByRole("button", { name: "Dining" }));
+    await screen.findByRole("button", { name: "Category: Dining. Change" });
+    const rows = await db.all<{ merchant: string; name: string; category_source: string }>(
+      "SELECT t.merchant, c.name, t.category_source FROM txns t JOIN categories c ON c.id = t.category_id WHERE t.merchant IN ('Sweetgreen Oakland', 'Happy Lemon') ORDER BY t.merchant",
+    );
+    expect(rows).toEqual([
+      { merchant: "Happy Lemon", name: "Dining", category_source: "manual" },
+      { merchant: "Sweetgreen Oakland", name: "Dining", category_source: "manual" },
+    ]);
+    expect(screen.queryByText(/selected$/)).toBeNull();
+  });
+
+  it("selects a range with shift-click, skipping rows that can't be categorized", async () => {
+    await setup("/transactions");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Select Uber" }));
+    const user = userEvent.setup();
+    await user.keyboard("{Shift>}");
+    await user.click(screen.getByRole("checkbox", { name: "Select Sweetgreen Oakland" }));
+    await user.keyboard("{/Shift}");
+    // Uber, Happy Lemon, Sweetgreen; the card payment between them is excluded and has no checkbox.
+    expect(screen.getByText("3 selected")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Payment/ })).toBeNull();
+  });
+
+  it("selects every transaction in view, and clears", async () => {
+    await setup("/transactions");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Select Uber" }));
+    await userEvent.click(screen.getByRole("button", { name: "Select all 3" }));
+    expect(screen.getByText("3 selected")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByText(/selected$/)).toBeNull();
+  });
 });
