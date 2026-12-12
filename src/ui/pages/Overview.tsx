@@ -277,19 +277,7 @@ export function Overview({ onImport }: { onImport: () => void }) {
               {sharing
                 ? view.isComplete ? `Your share in ${monthLong(view.month)}` : `Your share so far in ${monthLong(view.month)}`
                 : view.isComplete ? `Spent in ${monthLong(view.month)}` : `Spent so far in ${monthLong(view.month)}`}
-              {diff === null ? (
-                <>. <span>Import two or more months to compare.</span></>
-              ) : Math.abs(diff) < 100 ? (
-                <>, the same as {view.isComplete ? monthLong(prev) : `this point in ${monthLong(prev)}`}</>
-              ) : (
-                <>
-                  ,{" "}
-                  <span className="num font-bold" style={{ color: diff > 0 ? "var(--over)" : "var(--under)" }}>
-                    {dollars(Math.abs(diff))} {diff > 0 ? "more" : "less"}
-                  </span>{" "}
-                  than {view.isComplete ? monthLong(prev) : `this point in ${monthLong(prev)}`}
-                </>
-              )}
+              {diff === null && <>. <span>Import two or more months to compare.</span></>}
               {sharing ? <> · Full amount {formatCents(fullTotal)}</> : dataThrough && <> · Data through {dayLabel(view.asOf)}</>}
             </p>
           </div>

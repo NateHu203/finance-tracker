@@ -66,7 +66,7 @@ describe("Overview", () => {
   it("says the data only runs to the last transaction when the month isn't over", async () => {
     show(await dbWith([["2026-11-04", 5000, "Dining"], ["2026-12-02", 7000, "Dining"], ["2026-12-10", 1500, "Shopping"]]));
     const sub = await screen.findByText((_, el) => el?.tagName === "P" && /^Spent so far in December/.test(el.textContent ?? ""));
-    expect(sub).toHaveTextContent("Spent so far in December, $35 more than this point in November · Data through Dec 10");
+    expect(sub).toHaveTextContent("Spent so far in December · Data through Dec 10");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("$85.00");
   });
 

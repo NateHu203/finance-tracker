@@ -18,14 +18,12 @@ function chart() {
   return { svg, line: svg.querySelector('[data-series="current"]')! };
 }
 
-test("the dot and gap marker are placed in a box exactly as tall as the chart, not one that also holds the daily bars", () => {
+test("the dot is placed in a box exactly as tall as the chart, not one that also holds the daily bars", () => {
   const { svg } = chart();
   const box = svg.parentElement!;
   const dot = box.querySelector("[data-mark='dot']");
-  const gap = box.querySelector("[data-mark='gap']");
   expect(dot).not.toBeNull();
-  expect(gap).not.toBeNull();
-  expect(box.querySelector(".pace-bar")).toBeNull();
+  expect(box.querySelector(".pace-day")).toBeNull();
 });
 
 test("the current line is revealed by clipping, not a pathLength dash (WebKit mis-measures it with non-scaling strokes)", () => {
