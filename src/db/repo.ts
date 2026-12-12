@@ -1,6 +1,7 @@
 import type { ExistingTxn } from "@/core/dedupe";
 import type { Account, AccountName, Category, Rule, Statement, Txn, TxnKind } from "@/core/types";
 import type { Spend } from "@/core/stats";
+import type { SplitRow } from "@/core/split";
 import { now, type Db } from "./db";
 import { matchForm } from "@/core/merchant";
 import { pickRule } from "@/core/rules";
@@ -52,10 +53,12 @@ export async function countStatements(db: Db): Promise<number> {
 
 /** Every transaction as the statistics read it. */
 export async function spendRows(db: Db): Promise<Spend> {
-  const rows = await db.all<{ txn_date: string; amount_cents: number; category_id: number | null; excluded: number; kind: TxnKind }>(
-    "SELECT txn_date, amount_cents, category_id, excluded, kind FROM txns",
+  const rows = await db.all<{ txn_date: string; amount_cents: number; category_id: number | null; excluded: number; kind: TxnKind; split_ways: number }>(
+    "SELECT txn_date, amount_cents, category_id, excluded, kind, split_ways FROM txns",
   );
-  return rows.map((r) => ({ txnDate: r.txn_date, amountCents: r.amount_cents, categoryId: r.category_id, excluded: !!r.excluded, kind: r.kind }));
+  return rows.map((r) => ({
+    txnDate: r.txn_date, amountCents: r.amount_cents, categoryId: r.category_id, excluded: !!r.excluded, kind: r.kind, splitWays: r.split_ways,
+  }));
 }
 
 export async function listCategories(db: Db): Promise<Category[]> {
@@ -66,12 +69,14 @@ export async function listCategories(db: Db): Promise<Category[]> {
 export interface TxnRow extends Txn {
   categoryName: string | null;
   accountName: AccountName;
+  personName: string | null;
 }
 
 const TXN_SELECT = `SELECT t.id, t.account_id AS accountId, t.txn_date AS txnDate, t.amount_cents AS amountCents, t.raw_desc AS rawDesc,
   t.merchant, t.desc_key AS descKey, t.kind, t.category_id AS categoryId, t.category_source AS categorySource,
-  t.excluded, t.exclude_reason AS excludeReason, t.note, c.name AS categoryName, a.name AS accountName
-  FROM txns t JOIN accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`;
+  t.excluded, t.exclude_reason AS excludeReason, t.note, t.split_ways AS splitWays, t.person_id AS personId,
+  c.name AS categoryName, a.name AS accountName, p.name AS personName
+  FROM txns t JOIN accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN people p ON p.id = t.person_id`;
 
 const toTxnRow = (r: TxnRow) => ({ ...r, excluded: !!r.excluded });
 
@@ -207,4 +212,28 @@ export async function categoryMerchants(db: Db, categoryId: number | null, month
      GROUP BY merchant ORDER BY cents DESC`,
     categoryId === null ? [`${month}-%`] : [`${month}-%`, categoryId],
   );
+}
+
+export interface Person { id: number; name: string }
+
+export async function listPeople(db: Db): Promise<Person[]> {
+  return db.all<Person>("SELECT id, name FROM people ORDER BY name COLLATE NOCASE");
+}
+
+/** The person with this name (any letter case), created if new. */
+export async function createPerson(db: Db, name: string): Promise<number> {
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (!clean) throw new Error("Name is empty");
+  await db.exec("INSERT OR IGNORE INTO people(name, created_at) VALUES (?, ?)", [clean, now()]);
+  return (await db.all<{ id: number }>("SELECT id FROM people WHERE name = ?", [clean]))[0].id;
+}
+
+/** Every transaction that names a person: split with them, or a repayment from them. */
+export async function splitRows(db: Db): Promise<SplitRow[]> {
+  const rows = await db.all<Omit<SplitRow, "excluded"> & { excluded: number }>(
+    `SELECT t.person_id AS personId, p.name AS personName, t.txn_date AS txnDate, t.amount_cents AS amountCents, t.split_ways AS splitWays,
+       t.kind, t.excluded, t.exclude_reason AS excludeReason
+     FROM txns t JOIN people p ON p.id = t.person_id`,
+  );
+  return rows.map((r) => ({ ...r, excluded: !!r.excluded }));
 }

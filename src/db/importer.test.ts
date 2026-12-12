@@ -2,8 +2,8 @@ import { buildPreview } from "@/core/dedupe";
 import type { ParsedStatement, ParsedTxn } from "@/core/types";
 import { migrate, type Db } from "./db";
 import { openTestDb } from "./sqliteTest";
-import { commitImport, reapplyRules, setCategory, setCategoryMany, setCountsAsIncome, setExcluded, undoImport } from "./importer";
-import { existingShas, existingTxns, loadRules } from "./repo";
+import { commitImport, reapplyRules, setCategory, setCategoryMany, setCountsAsIncome, setExcluded, setRepayment, setSplit, undoImport } from "./importer";
+import { createPerson, existingShas, existingTxns, loadRules, spendRows, splitRows } from "./repo";
 
 let ord = 0;
 const t = (txnDate: string, amountCents: number, rawDesc: string): ParsedTxn => ({
@@ -201,5 +201,69 @@ describe("setCountsAsIncome", () => {
     expect(await row()).toEqual({ kind: "transfer", excluded: 1 });
     await setCountsAsIncome(db, id, true);
     expect(await row()).toEqual({ kind: "income", excluded: 1 });
+  });
+});
+
+describe("split", () => {
+  const checking = (txns: ParsedTxn[]): ParsedStatement => ({ ...card(txns), accountName: "BoA Checking" });
+  const state = async (db: Db, id: number) =>
+    (await db.all("SELECT kind, excluded, exclude_reason, split_ways, person_id FROM txns WHERE id = ?", [id]))[0];
+  const idOf = async (db: Db, raw: string) => (await db.all<{ id: number }>("SELECT id FROM txns WHERE raw_desc = ?", [raw]))[0].id;
+
+  it("setSplit halves charges and refunds only, and unsplits", async () => {
+    const db = await fresh();
+    await importFile(db, card([t("2026-11-28", 1841, "SWEETGREEN OAKLAND CA"), t("2026-11-30", 120000, "PAYMENT THANK YOU")]), "a");
+    const charge = await idOf(db, "SWEETGREEN OAKLAND CA");
+    const payment = await idOf(db, "PAYMENT THANK YOU");
+    const alex = await createPerson(db, " Alex R ");
+    await setSplit(db, [charge, payment], { personId: alex });
+    expect(await state(db, charge)).toMatchObject({ split_ways: 2, person_id: alex, kind: "charge", excluded: 0 });
+    expect(await state(db, payment)).toMatchObject({ split_ways: 1, person_id: null });
+    expect((await spendRows(db)).find((r) => r.amountCents === 1841)?.splitWays).toBe(2);
+    await setSplit(db, [charge], null);
+    expect(await state(db, charge)).toMatchObject({ split_ways: 1, person_id: null });
+  });
+
+  it("createPerson reuses a name regardless of case", async () => {
+    const db = await fresh();
+    expect(await createPerson(db, "alex r")).toBe(await createPerson(db, "Alex R"));
+    await expect(createPerson(db, "  ")).rejects.toThrow("Name is empty");
+  });
+
+  it("a repayment is not income, survives re-categorize, and unmarking restores income", async () => {
+    const db = await fresh();
+    await importFile(db, checking([t("2026-12-11", -12000, "Zelle payment from ALEX R Conf# r1")]), "z");
+    const id = await idOf(db, "Zelle payment from ALEX R Conf# r1");
+    expect(await state(db, id)).toMatchObject({ kind: "income" });
+    const alex = await createPerson(db, "Alex R");
+    await setRepayment(db, id, alex);
+    const repaid = { kind: "transfer", excluded: 1, exclude_reason: "Repayment", person_id: alex };
+    expect(await state(db, id)).toMatchObject(repaid);
+    await reapplyRules(db);
+    expect(await state(db, id)).toMatchObject(repaid);
+    expect(await splitRows(db)).toEqual([expect.objectContaining({ personName: "Alex R", amountCents: -12000, excludeReason: "Repayment" })]);
+    await setRepayment(db, id, null);
+    expect(await state(db, id)).toMatchObject({ kind: "income", excluded: 1, exclude_reason: "Income", person_id: null });
+  });
+
+  it("Counts as income clears the repayment's person", async () => {
+    const db = await fresh();
+    await importFile(db, checking([t("2026-12-11", -12000, "Zelle payment from ALEX R Conf# r1")]), "z");
+    const id = await idOf(db, "Zelle payment from ALEX R Conf# r1");
+    const alex = await createPerson(db, "Alex R");
+    await setRepayment(db, id, alex);
+    await setCountsAsIncome(db, id, true);
+    expect(await state(db, id)).toMatchObject({ kind: "income", person_id: null });
+    await setRepayment(db, id, alex);
+    await setCountsAsIncome(db, id, false);
+    expect(await state(db, id)).toMatchObject({ kind: "transfer", person_id: null });
+  });
+
+  it("setRepayment ignores money that went out", async () => {
+    const db = await fresh();
+    await importFile(db, card([t("2026-11-28", 1841, "SWEETGREEN OAKLAND CA")]), "a");
+    const charge = await idOf(db, "SWEETGREEN OAKLAND CA");
+    await setRepayment(db, charge, await createPerson(db, "Alex R"));
+    expect(await state(db, charge)).toMatchObject({ kind: "charge", excluded: 0, person_id: null });
   });
 });

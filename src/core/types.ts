@@ -41,6 +41,10 @@ export interface Txn {
   excluded: boolean;
   excludeReason: string | null;
   note: string | null;
+  /** 1 = not split; 2 = split evenly with someone (Spec: split design). */
+  splitWays: number;
+  /** On a split charge or refund: who it's split with. On money in: who is paying me back. */
+  personId: number | null;
 }
 
 /** One row as read from a statement file. amountCents > 0 = money left the account. */

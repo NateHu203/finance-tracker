@@ -1,5 +1,6 @@
 import type { ImportPreview, PlannedTxn } from "@/core/dedupe";
 import { rulePattern } from "@/core/merchant";
+import { REPAYMENT } from "@/core/split";
 import { classifyKind, pickRule } from "@/core/rules";
 import type { AccountKind, CategorySource, ParsedStatement } from "@/core/types";
 import { now, type Db } from "./db";
@@ -165,9 +166,30 @@ export async function setExcluded(db: Db, txnId: number, excluded: boolean): Pro
 
 /** Money received: counts as income, or (switched off) as a transfer from your own money. Never spending. */
 export async function setCountsAsIncome(db: Db, txnId: number, income: boolean): Promise<void> {
-  await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ? WHERE id = ?", [
+  await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, person_id = NULL WHERE id = ?", [
     income ? "income" : "transfer",
     income ? "Income" : "Not income (you)",
     txnId,
   ]);
+}
+
+/** Split charges and refunds evenly (optionally naming who with), or with `null` unsplit them. Other rows are left alone. */
+export async function setSplit(db: Db, txnIds: number[], split: { personId: number | null } | null): Promise<void> {
+  if (txnIds.length === 0) return;
+  const marks = txnIds.map(() => "?").join(",");
+  await db.tx(async () => {
+    await db.exec(
+      `UPDATE txns SET split_ways = ?, person_id = ? WHERE id IN (${marks}) AND kind IN ('charge','refund')`,
+      [split ? 2 : 1, split?.personId ?? null, ...txnIds],
+    );
+  });
+}
+
+/** Money in from someone paying me back: not income. `null` makes it income again. Money that went out is left alone. */
+export async function setRepayment(db: Db, txnId: number, personId: number | null): Promise<void> {
+  await db.exec(
+    `UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, person_id = ?
+     WHERE id = ? AND amount_cents < 0 AND kind IN ('income','transfer')`,
+    personId === null ? ["income", "Income", null, txnId] : ["transfer", REPAYMENT, personId, txnId],
+  );
 }
