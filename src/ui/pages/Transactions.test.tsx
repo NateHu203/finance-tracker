@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { buildPreview } from "@/core/dedupe";
 import type { ParsedStatement, ParsedTxn } from "@/core/types";
 import { migrate, type Db } from "@/db/db";
-import { commitImport } from "@/db/importer";
-import { existingShas, existingTxns, loadRules } from "@/db/repo";
+import { commitImport, setSplit } from "@/db/importer";
+import { createPerson, existingShas, existingTxns, loadRules } from "@/db/repo";
 import { openTestDb } from "@/db/sqliteTest";
 import { AppRoutes } from "@/App";
 
@@ -168,5 +168,40 @@ describe("Transactions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Unsplit" }));
     await screen.findAllByText("$18.40");
     expect(screen.queryAllByTitle("Split evenly")).toHaveLength(0);
+  });
+  it("splits one transaction from its detail panel and names who it's with", async () => {
+    await setup("/transactions?month=2026-11");
+    await userEvent.click(await screen.findByText("Sweetgreen Oakland"));
+    const panel = await screen.findByRole("complementary", { name: "Transaction details" });
+    await userEvent.click(within(panel).getByRole("checkbox", { name: "Split evenly" }));
+    expect(await within(panel).findByText("Your half of $18.40")).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "With: No one" }));
+    await userEvent.click(screen.getByRole("button", { name: "New person" }));
+    await userEvent.type(screen.getByPlaceholderText("Person name"), "Alex R{Enter}");
+    expect(await within(panel).findByText(/Alex R pays \$9\.20/)).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("checkbox", { name: "Split evenly" }));
+    expect(await within(panel).findByText("$18.40")).toBeInTheDocument();
+    expect(within(panel).queryByText(/Your half/)).toBeNull();
+  });
+
+  it("marks a Zelle as a repayment: not income, and shows what's still owed", async () => {
+    const db = openTestDb();
+    await migrate(db);
+    ord = 0;
+    await importFile(db, "card.pdf", card([t("2026-11-28", 2000, "SWEETGREEN OAKLAND CA")]));
+    ord = 0;
+    await importFile(db, "boa.pdf", { ...card([t("2026-11-30", -500, "Zelle payment from ALEX R Conf# r1")]), accountName: "BoA Checking" });
+    const [{ id }] = await db.all<{ id: number }>("SELECT id FROM txns WHERE amount_cents = 2000");
+    await setSplit(db, [id], { personId: await createPerson(db, "Alex R") });
+    render(<AppRoutes db={db} initialPath="/transactions" today="2026-12-11" />);
+    expect(await screen.findByText(/\$5\.00 income/)).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Zelle from Alex R"));
+    const panel = await screen.findByRole("complementary", { name: "Transaction details" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Repayment from: Not a repayment" }));
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Repayment from" })).getByRole("button", { name: /Alex R/ }));
+    expect(await within(panel).findByText("Repayment · not counted as income")).toBeInTheDocument();
+    expect(within(panel).getByText("Still owes you").parentElement).toHaveTextContent("$5.00");
+    expect(within(panel).getByRole("checkbox", { name: "Counts as income" })).not.toBeChecked();
+    expect(screen.queryByText(/\$5\.00 income/)).toBeNull();
   });
 });
