@@ -84,3 +84,18 @@ export function peopleSummary(rows: SplitRow[], month: string): PersonSummary[] 
     .filter((p) => p.monthCount > 0 || p.owesCents !== 0)
     .sort((a, b) => b.owesCents - a.owesCents || a.name.localeCompare(b.name));
 }
+
+/** For the rows in view: the other person's part of each split, added up per person (null: split with no one named), largest first. */
+export function splitTotals(
+  rows: Array<{ amountCents: number; splitWays: number; personName: string | null; excluded: boolean }>,
+): Array<{ name: string | null; theirCents: number; count: number }> {
+  const by = new Map<string | null, { name: string | null; theirCents: number; count: number }>();
+  for (const r of rows) {
+    if (r.splitWays <= 1 || r.excluded) continue;
+    const p = by.get(r.personName) ?? { name: r.personName, theirCents: 0, count: 0 };
+    p.theirCents += r.amountCents - myShareCents(r.amountCents, r.splitWays);
+    p.count += 1;
+    by.set(r.personName, p);
+  }
+  return [...by.values()].sort((a, b) => b.theirCents - a.theirCents);
+}

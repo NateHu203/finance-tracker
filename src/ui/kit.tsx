@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 
 /** Page title row; the empty space drags the window. */
@@ -53,14 +54,17 @@ function Menu({ label, onClose, children }: { label: string; onClose: () => void
   );
 }
 
-/** A small modal over the sheet. `alert` makes it an alertdialog (for destructive confirmations). */
-export function Modal({ label, alert, onClose, children }: { label: string; alert?: boolean; onClose: () => void; children: ReactNode }) {
+/** A modal over the sheet (`wide`: a large one over the whole window). `alert` makes it an alertdialog (for destructive confirmations). */
+export function Modal({ label, alert, wide, onClose, children }: { label: string; alert?: boolean; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useDismiss(onClose);
-  return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-black/20">
-      <div ref={ref} role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-label={label} className="w-[380px] rounded-xl bg-white p-6 text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)]">
+  const size = wide ? "flex h-[88vh] w-[min(940px,92vw)] flex-col overflow-hidden" : "w-[380px] p-6";
+  const modal = (
+    <div className={`${wide ? "fixed" : "absolute"} inset-0 z-40 grid place-items-center bg-black/20`}>
+      <div ref={ref} role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-label={label} className={`${size} rounded-xl bg-white text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)]`}>
         {children}
       </div>
     </div>
   );
+  // Wide ones cover the whole window, so they escape any transformed ancestor (like the sliding detail panel).
+  return wide ? createPortal(modal, document.body) : modal;
 }

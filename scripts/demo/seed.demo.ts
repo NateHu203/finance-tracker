@@ -9,9 +9,13 @@ import { migrate } from "@/db/db";
 import { commitImport } from "@/db/importer";
 import { existingShas, existingTxns, loadRules } from "@/db/repo";
 import { openTestDb } from "@/db/sqliteTest";
-import { rmSync } from "node:fs";
+import { makePdf, type PdfText } from "@/test/makePdf";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 const FILE = process.env.FINANCE_DEMO_DB ?? ".superpowers/demo.db";
+/** Made-up "original" files for the statement preview; the dev server serves them at /demo/. */
+const FILES = path.join(path.dirname(FILE), "demo-files");
 
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -53,6 +57,29 @@ const statement = (txns: ParsedTxn[], accountName: ParsedStatement["accountName"
   return { accountName, periodStart: dates[0], periodEnd: dates[dates.length - 1], txns };
 };
 
+const usd = (c: number) => (c < 0 ? `-$${(-c / 100).toFixed(2)}` : `$${(c / 100).toFixed(2)}`);
+
+/** A fake original whose page and line numbers match what the transactions say. */
+function writeOriginal(name: string, parsed: ParsedStatement) {
+  if (name.endsWith(".csv")) {
+    const lines = ["Demo Bank export", `Account,${parsed.accountName}`, `Period,${parsed.periodStart} to ${parsed.periodEnd}`, "", "Date,Description,Amount"];
+    for (const t of parsed.txns) lines[t.line! - 1] = `${t.txnDate},"${t.rawDesc}",${(t.amountCents / 100).toFixed(2)}`;
+    return writeFileSync(path.join(FILES, name), Array.from(lines, (l) => l ?? "").join("\n") + "\n");
+  }
+  const pages: PdfText[][] = [];
+  const header = (p: number): PdfText[] => [
+    [56, 740, parsed.accountName], [56, 722, "Demo statement - not a real document"], [56, 704, `Statement period ${parsed.periodStart} to ${parsed.periodEnd}`],
+    [56, 686, `Page ${p}`], [56, 668, "Account ending 0000"], [56, 650, "Transactions"], [56, 632, "Date"],
+  ];
+  for (const t of parsed.txns) {
+    const p = t.page!;
+    pages[p - 1] ??= header(p);
+    const y = 632 - (t.line! - 7) * 20;
+    pages[p - 1].push([56, y, t.txnDate], [140, y, t.rawDesc], [480, y, usd(t.amountCents)]);
+  }
+  writeFileSync(path.join(FILES, name), makePdf(pages));
+}
+
 it("seeds the demo database", async () => {
   rmSync(FILE, { force: true });
   const db = openTestDb(FILE);
@@ -69,7 +96,9 @@ it("seeds the demo database", async () => {
       { txnDate: "2026-11-25", amountCents: 210000, rawDesc: "ROBINHOOD CARD PAYMENT DES:PAYMENT", page: null, line: 12, ordinal: 3 },
     ], "BoA Checking")],
   ];
+  mkdirSync(FILES, { recursive: true });
   for (const [name, parsed] of files) {
+    writeOriginal(name, parsed);
     const preview = buildPreview({ parsed, sha256: name, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
     const merchantChoices: Record<string, string> = {};
     for (const nm of preview.newMerchants) if (nm.merchant !== "Happy Lemon" || name !== "statement_2026-12.csv") merchantChoices[nm.merchant] = nm.merchant.includes("Ramen") || nm.merchant.includes("Lemon") || nm.merchant.includes("Coffee") ? "Dining" : "Other";

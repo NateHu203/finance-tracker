@@ -60,6 +60,17 @@ export async function removeStatementFile(path: string): Promise<void> {
   if (await exists(path)) await remove(path);
 }
 
+/** The original statement's bytes: from the app's data folder, or from the dev server outside Tauri. */
+export async function readStatementFile(path: string): Promise<Uint8Array> {
+  if (!isTauri()) {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(`Couldn't read ${path}`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+  const { readFile } = await import("@tauri-apps/plugin-fs");
+  return readFile(path);
+}
+
 /** Opens the original statement in the Mac's default app (Preview for PDFs). */
 export async function openStatementFile(path: string): Promise<void> {
   if (!isTauri()) return;

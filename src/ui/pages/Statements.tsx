@@ -4,7 +4,9 @@ import { undoImport } from "@/db/importer";
 import { listStatements, soleSourceCount, type StatementRow } from "@/db/repo";
 import { useData, useQuery } from "../data";
 import { Modal, PageHeader, primaryButton, quietButton, RowMenu, table } from "../kit";
-import { openStatementFile, removeStatementFile } from "../platform";
+import { removeStatementFile } from "../platform";
+import { StatementPreview } from "../StatementPreview";
+import { CardIcon } from "../shell/AppShell";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const short = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3)} ${Number(iso.slice(8, 10))}`;
@@ -28,6 +30,7 @@ export function Statements({ onImport }: { onImport: () => void }) {
   const rows = useQuery(listStatements, []);
   const [menu, setMenu] = useState<number | null>(null);
   const [undo, setUndo] = useState<{ s: StatementRow; n: number } | null>(null);
+  const [preview, setPreview] = useState<StatementRow | null>(null);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -51,14 +54,19 @@ export function Statements({ onImport }: { onImport: () => void }) {
             {rows?.map((s) => (
               <tr key={s.id} onClick={() => navigate(`/transactions?statement=${s.id}`)} className="cursor-pointer transition-colors duration-150 hover:bg-black/[.03]">
                 <th scope="row" className="max-w-[260px] truncate">{s.fileName}</th>
-                <td className="text-sheet-muted">{s.accountName}</td>
+                <td className="text-sheet-muted">
+                  <span className="inline-flex items-center gap-2">
+                    <CardIcon name={s.accountName} />
+                    {s.accountName}
+                  </span>
+                </td>
                 <td className="text-sheet-muted">{period(s, today)}</td>
                 <td className="num text-right">{s.txnCount}</td>
                 <td className="text-right text-sheet-muted">{short(s.importedAt)}</td>
                 <td className="text-right" onClick={(e) => e.stopPropagation()}>
                   <RowMenu label={`Actions for ${s.fileName}`} open={menu === s.id} onOpen={() => setMenu(s.id)} onClose={() => setMenu(null)}>
                     <button role="menuitem" onClick={() => navigate(`/transactions?statement=${s.id}`)}>View {s.txnCount} transactions</button>
-                    <button role="menuitem" onClick={() => { setMenu(null); openStatementFile(s.storedPath); }}>Open original file</button>
+                    <button role="menuitem" onClick={() => { setMenu(null); setPreview(s); }}>Preview original file</button>
                     <button
                       role="menuitem"
                       onClick={async () => {
@@ -76,6 +84,10 @@ export function Statements({ onImport }: { onImport: () => void }) {
         </table>
         {rows?.length === 0 && <p className="mt-8 text-sm text-sheet-muted">No statements yet. Drop one anywhere in this window.</p>}
       </div>
+
+      {preview && (
+        <StatementPreview target={{ ...preview, subtitle: `${preview.accountName} · ${period(preview, today)}` }} onClose={() => setPreview(null)} />
+      )}
 
       {undo && (
         <Modal label={`Undo import of ${undo.s.fileName}`} alert onClose={() => setUndo(null)}>

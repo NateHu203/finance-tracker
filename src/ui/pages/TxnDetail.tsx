@@ -8,7 +8,7 @@ import { createPerson, getTxn, listPeople, setNote, splitRows, txnSources } from
 import { CardIcon } from "../shell/AppShell";
 import { CategoryChip } from "../CategoryChip";
 import { useData, useQuery } from "../data";
-import { openStatementFile } from "../platform";
+import { StatementPreview, type PreviewTarget } from "../StatementPreview";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const longDate = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}`;
@@ -73,6 +73,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
   const txn = useQuery((d) => getTxn(d, txnId), [txnId]);
   const sources = useQuery((d) => txnSources(d, txnId), [txnId]);
   const [note, setNoteText] = useState("");
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
   const splits = useQuery(splitRows, []);
   useEffect(() => setNoteText(txn?.note ?? ""), [txn?.id, txn?.note]);
 
@@ -192,8 +193,8 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
             return (
               <button
                 key={s.statementId}
-                aria-label={`Open ${s.fileName}${where ? `, ${where.toLowerCase()}` : ""}`}
-                onClick={() => openStatementFile(s.storedPath)}
+                aria-label={`View ${s.fileName}${where ? `, ${where.toLowerCase()}` : ""}`}
+                onClick={() => setPreview(s)}
                 className="mt-2 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sheet-ink shadow-[inset_0_0_0_1px_#E3E2DF] transition-colors duration-150 hover:bg-black/[.04]"
               >
                 <FileText size={18} strokeWidth={1.75} aria-hidden className="text-sheet-muted" />
@@ -201,7 +202,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
                   <span className="block truncate">{s.fileName}</span>
                   {where && <span className="block text-xs text-sheet-muted">{where}</span>}
                 </span>
-                <span className="text-xs text-sheet-muted">Open</span>
+                <span className="text-xs text-sheet-muted">View</span>
               </button>
             );
           })}
@@ -248,6 +249,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
           />
         </label>
       </div>
+      {preview && <StatementPreview target={preview} onClose={() => setPreview(null)} />}
     </aside>
   );
 }

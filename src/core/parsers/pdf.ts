@@ -6,6 +6,8 @@ export interface PdfLine {
   /** 1-based line on its page, top to bottom. */
   line: number;
   text: string;
+  /** Height of the line's baseline on its page, in points from the bottom. */
+  y: number;
   /** The text pieces on this line, left to right, with their x position in points. */
   parts: Array<{ x: number; s: string }>;
 }
@@ -35,9 +37,9 @@ export async function pdfLines(bytes: Uint8Array): Promise<PdfLine[]> {
     }
     [...rows.entries()]
       .sort((a, b) => b[0] - a[0])
-      .forEach(([, parts], i) => {
+      .forEach(([y, parts], i) => {
         const sorted = parts.sort((a, b) => a.x - b.x);
-        out.push({ page: p, line: i + 1, text: sorted.map((q) => q.s).join(" "), parts: sorted });
+        out.push({ page: p, line: i + 1, text: sorted.map((q) => q.s).join(" "), y, parts: sorted });
       });
   }
   await task.destroy();

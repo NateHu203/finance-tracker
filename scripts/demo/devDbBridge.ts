@@ -26,6 +26,17 @@ export function devDbBridge(file = process.env.FINANCE_DEMO_DB ?? ".superpowers/
         return cur.d;
       };
       const norm = (ps: unknown[]) => ps.map((p) => (typeof p === "boolean" ? (p ? 1 : 0) : p));
+      // The demo's made-up original statements (written by the seed next to the database).
+      const { join, dirname, basename } = await import("node:path");
+      const { readFile } = await import("node:fs/promises");
+      server.middlewares.use("/demo", async (req, res) => {
+        try {
+          res.end(await readFile(join(dirname(file), "demo-files", basename(decodeURIComponent(req.url ?? "")))));
+        } catch {
+          res.statusCode = 404;
+          res.end();
+        }
+      });
       server.middlewares.use("/__dev_db", (req, res) => {
         let body = "";
         req.on("data", (c) => (body += c));

@@ -44,7 +44,9 @@ describe("Transactions", () => {
     expect(amount).not.toHaveClass("line-through");
     // The row, its day total and the page total all read $9.99; none of them is income-green.
     expect(screen.getAllByText("$9.99").some((e) => e.classList.contains("text-income"))).toBe(false);
-    expect(screen.getByText("2 transactions, $2,600.00 income")).toBeInTheDocument();
+    expect(screen.getByText("2 transactions")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Income" })).toHaveTextContent("$2,600.00");
+    expect(screen.getByRole("group", { name: "Net" })).toHaveTextContent("+$2,590.01");
     await userEvent.click(screen.getByText("Zelle from Sam K"));
     const panel = await screen.findByRole("complementary", { name: "Transaction details" });
     expect(within(panel).queryByRole("checkbox", { name: "Counts as spending" })).toBeNull();
@@ -52,6 +54,7 @@ describe("Transactions", () => {
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
     expect(await screen.findByText("2 transactions, 1 excluded")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Income" })).toBeNull();
   });
 
   it("shows the account filter from the link", async () => {
@@ -92,7 +95,7 @@ describe("Transactions", () => {
     const [{ id }] = await db.all<{ id: number }>("SELECT id FROM txns WHERE kind='payment'");
     await userEvent.click(await screen.findByRole("link", { name: /Payment Thank You/ }));
     const panel = await screen.findByRole("complementary", { name: "Transaction details" });
-    const sources = within(panel).getAllByRole("button", { name: /^Open statement_2026-1[12]\.pdf/ });
+    const sources = within(panel).getAllByRole("button", { name: /^View statement_2026-1[12]\.pdf/ });
     expect(sources).toHaveLength(2);
     expect(within(panel).getAllByText("Page 2, line 16")).toHaveLength(1);
     expect(id).toBeGreaterThan(0);
@@ -149,6 +152,12 @@ describe("Transactions", () => {
     expect(await screen.findByText("of $18.40")).toBeInTheDocument();
     expect(screen.getByText("of $6.50")).toBeInTheDocument();
     expect(screen.getAllByTitle("Split with Alex R")).toHaveLength(2);
+    // The row names who it's with; the header adds up their part.
+    expect(screen.getAllByText("Alex R", { selector: "li *" }).length).toBeGreaterThanOrEqual(2);
+    const split = screen.getByRole("group", { name: "Split" });
+    expect(split).toHaveTextContent("Split · their part$12.45");
+    expect(split).toHaveTextContent("Alex R$12.45");
+    expect(screen.queryByText(/full \$/)).toBeNull();
     expect(await db.all("SELECT split_ways FROM txns WHERE split_ways = 2")).toHaveLength(2);
     expect(screen.queryByText(/selected$/)).toBeNull();
   });
@@ -168,6 +177,7 @@ describe("Transactions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Unsplit" }));
     await screen.findAllByText("$18.40");
     expect(screen.queryAllByTitle("Split evenly")).toHaveLength(0);
+    expect(screen.queryByRole("group", { name: "Split" })).toBeNull();
   });
   it("splits one transaction from its detail panel and names who it's with", async () => {
     await setup("/transactions?month=2026-11");
@@ -194,7 +204,7 @@ describe("Transactions", () => {
     const [{ id }] = await db.all<{ id: number }>("SELECT id FROM txns WHERE amount_cents = 2000");
     await setSplit(db, [id], { personId: await createPerson(db, "Alex R") });
     render(<AppRoutes db={db} initialPath="/transactions" today="2026-12-11" />);
-    expect(await screen.findByText(/\$5\.00 income/)).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: "Income" })).toHaveTextContent("$5.00");
     await userEvent.click(screen.getByText("Zelle from Alex R"));
     const panel = await screen.findByRole("complementary", { name: "Transaction details" });
     await userEvent.click(within(panel).getByRole("button", { name: "Repayment from: Not a repayment" }));
