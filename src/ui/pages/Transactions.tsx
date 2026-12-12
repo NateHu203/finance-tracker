@@ -118,6 +118,7 @@ export function Transactions() {
 
   const excludedCount = rows?.filter((r) => r.excluded && r.kind !== "income").length ?? 0;
   const incomeCents = rows?.filter((r) => r.kind === "income").reduce((a, r) => a - r.amountCents, 0) ?? 0;
+  const net = incomeCents - (rows ? spent(rows) : 0);
 
   return (
     <div className="flex h-full min-h-0">
@@ -152,8 +153,25 @@ export function Transactions() {
           </FilterSelect>
         </div>
 
-        <div className="mx-[38px] mt-5 mb-1.5 flex items-baseline justify-between">
-          <h1 className="num text-[30px] font-medium tracking-[-.03em] text-sheet-hi">{rows ? formatCents(spent(rows)) : ""}</h1>
+        <div className="mx-[38px] mt-5 mb-1.5 flex items-end justify-between">
+          <div className="flex items-end gap-8">
+            <h1 className="num text-[30px] leading-none font-medium tracking-[-.03em] text-sheet-hi">{rows ? formatCents(spent(rows)) : ""}</h1>
+            {rows && incomeCents > 0 && (
+              <>
+                <div role="group" aria-label="Income">
+                  <div className="text-xs text-sheet-muted">Income</div>
+                  <div className="num mt-1 text-[17px] leading-none font-medium tracking-[-.02em] text-income">{formatCents(incomeCents)}</div>
+                </div>
+                <div role="group" aria-label="Net">
+                  <div className="text-xs text-sheet-muted">Net</div>
+                  <div className="num mt-1 text-[17px] leading-none font-medium tracking-[-.02em]" style={{ color: net >= 0 ? "var(--under)" : "var(--over)" }}>
+                    {net >= 0 ? "+" : "−"}
+                    {formatCents(Math.abs(net))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
           {selecting ? (
             <div className="relative flex items-center gap-4 text-[13px]">
               <span className="text-sheet-ink">{selected.size} selected</span>
@@ -223,7 +241,7 @@ export function Transactions() {
             </div>
           ) : (
           <span className="text-[13px] text-sheet-muted">
-            {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}${incomeCents ? `, ${formatCents(incomeCents)} income` : ""}${anySplit ? ` · full ${formatCents(spent(rows, true))}` : ""}` : ""}
+            {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}${anySplit ? ` · full ${formatCents(spent(rows, true))}` : ""}` : ""}
           </span>
           )}
         </div>
