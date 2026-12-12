@@ -1,4 +1,4 @@
-import { categoryHistory, categoryTotals, dailyTotals, paceSeries, pickOverviewMonth, type Spend } from "./stats";
+import { categoryHistory, categoryTotals, dailyTotals, monthIncome, paceSeries, pickOverviewMonth, type Spend } from "./stats";
 
 const s = (txnDate: string, amountCents: number, categoryId: number | null = 1, excluded = false): Spend[number] => ({
   txnDate, amountCents, categoryId, excluded,
@@ -95,5 +95,20 @@ describe("categoryHistory", () => {
       { month: "2026-11", cents: 5500 },
       { month: "2026-12", cents: 2000 },
     ]);
+  });
+});
+
+describe("monthIncome", () => {
+  const inc = (txnDate: string, amountCents: number, kind: "income" | "transfer" = "income"): Spend[number] => ({
+    txnDate, amountCents, categoryId: null, excluded: true, kind,
+  });
+  it("adds up money received in the month, up to the day the overview runs to", () => {
+    const rows = [inc("2026-11-04", -260000), inc("2026-11-20", -5000), inc("2026-12-01", -100000), ...nov];
+    expect(monthIncome(rows, "2026-11", "2026-11-30")).toBe(265000);
+    expect(monthIncome(rows, "2026-11", "2026-11-10")).toBe(260000);
+  });
+  it("leaves out transfers between your own accounts and card refunds", () => {
+    const rows = [inc("2026-11-04", -50000, "transfer"), s("2026-11-05", -1200)];
+    expect(monthIncome(rows, "2026-11", "2026-11-30")).toBe(0);
   });
 });

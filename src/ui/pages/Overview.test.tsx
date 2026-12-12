@@ -22,7 +22,38 @@ async function dbWith(rows: Array<[string, number, string]>) {
 
 const show = (db: Db) => render(<AppRoutes db={db} initialPath="/overview" today="2026-12-11" />);
 
+async function addIncome(db: Db, date: string, cents: number) {
+  await db.exec(
+    `INSERT INTO txns(account_id,txn_date,amount_cents,raw_desc,merchant,desc_key,kind,category_id,category_source,excluded,exclude_reason,created_at)
+     VALUES (2,?,?,'ZELLE PAYMENT FROM SAM','Zelle from Sam','ZELLE','income',NULL,'none',1,'Income','x')`,
+    [date, cents],
+  );
+}
+
 describe("Overview", () => {
+  it("shows income and the net change next to spending once money received is imported", async () => {
+    const db = await dbWith([["2026-11-04", 5000, "Dining"], ["2026-11-20", 7000, "Dining"]]);
+    await addIncome(db, "2026-11-05", -260000);
+    show(db);
+    const income = await screen.findByRole("group", { name: "Income" });
+    expect(income).toHaveTextContent("$2,600.00");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("$120.00");
+    expect(screen.getByRole("group", { name: "Net" })).toHaveTextContent("+$2,480.00");
+  });
+
+  it("shows a net loss with a minus sign", async () => {
+    const db = await dbWith([["2026-11-04", 50000, "Dining"]]);
+    await addIncome(db, "2026-11-05", -10000);
+    show(db);
+    expect(await screen.findByRole("group", { name: "Net" })).toHaveTextContent("−$400.00");
+  });
+
+  it("leaves income and net out when no money received has been imported", async () => {
+    show(await dbWith([["2026-11-04", 5000, "Dining"]]));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("group", { name: "Income" })).toBeNull();
+  });
+
   it("says the data only runs to the last transaction when the month isn't over", async () => {
     show(await dbWith([["2026-11-04", 5000, "Dining"], ["2026-12-02", 7000, "Dining"], ["2026-12-10", 1500, "Shopping"]]));
     const sub = await screen.findByText((_, el) => el?.tagName === "P" && /^Spent so far in December/.test(el.textContent ?? ""));

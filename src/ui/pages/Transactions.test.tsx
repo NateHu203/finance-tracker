@@ -33,6 +33,27 @@ async function setup(path: string) {
 }
 
 describe("Transactions", () => {
+  it("shows money received as green income, not crossed out, and switchable", async () => {
+    const db = openTestDb();
+    await migrate(db);
+    ord = 0;
+    await importFile(db, "boa.pdf", { ...card([t("2026-11-04", -260000, "Zelle payment from SAM K Conf# a1"), t("2026-11-05", 999, "PURCHASE 1104 APPLE.COM/BILL CA")]), accountName: "BoA Checking" });
+    render(<AppRoutes db={db} initialPath="/transactions" today="2026-12-11" />);
+    const amount = await screen.findByText("+$2,600.00");
+    expect(amount).toHaveClass("text-income");
+    expect(amount).not.toHaveClass("line-through");
+    // The row, its day total and the page total all read $9.99; none of them is income-green.
+    expect(screen.getAllByText("$9.99").some((e) => e.classList.contains("text-income"))).toBe(false);
+    expect(screen.getByText("2 transactions, $2,600.00 income")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Zelle from Sam K"));
+    const panel = await screen.findByRole("complementary", { name: "Transaction details" });
+    expect(within(panel).queryByRole("checkbox", { name: "Counts as spending" })).toBeNull();
+    const toggle = within(panel).getByRole("checkbox", { name: "Counts as income" });
+    expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+    expect(await screen.findByText("2 transactions, 1 excluded")).toBeInTheDocument();
+  });
+
   it("shows the account filter from the link", async () => {
     await setup("/transactions?account=1");
     expect(await screen.findByRole("combobox", { name: "Account" })).toHaveValue("1");

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FileText, X } from "lucide-react";
 import { formatCents } from "@/core/money";
-import { setExcluded } from "@/db/importer";
+import { setCountsAsIncome, setExcluded } from "@/db/importer";
 import { getTxn, setNote, txnSources } from "@/db/repo";
 import { CardIcon } from "../shell/AppShell";
 import { CategoryChip } from "../CategoryChip";
@@ -28,16 +28,19 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
   useEffect(() => setNoteText(txn?.note ?? ""), [txn?.id, txn?.note]);
 
   if (!txn) return null;
+  const income = txn.kind === "income";
+  // Money into checking is income or a transfer from your own money; it is never spending.
+  const moneyIn = txn.accountName === "BoA Checking" && txn.amountCents < 0;
 
   return (
     <aside aria-label="Transaction details" className="flex w-[340px] shrink-0 flex-col overflow-y-auto border-l border-line bg-white px-5 pt-4 pb-6 text-[13px] animate-[drawer-in_.28s_var(--ease)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-bold text-sheet-hi">{txn.merchant}</h2>
-          <p className={`num mt-1 text-2xl font-medium tracking-[-.02em] ${txn.excluded ? "text-sheet-faint line-through" : "text-sheet-hi"}`}>
+          <p className={`num mt-1 text-2xl font-medium tracking-[-.02em] ${income ? "text-income" : txn.excluded ? "text-sheet-faint line-through" : "text-sheet-hi"}`}>
             {txn.amountCents < 0 ? `+${formatCents(-txn.amountCents)}` : formatCents(txn.amountCents)}
           </p>
-          {txn.excluded && <p className="mt-1 text-xs text-sheet-muted">{txn.excludeReason ?? "Excluded"} · not counted as spending</p>}
+          {txn.excluded && !income && <p className="mt-1 text-xs text-sheet-muted">{txn.excludeReason ?? "Excluded"} · not counted as spending</p>}
         </div>
         <button aria-label="Close details" onClick={onClose} className="rounded-md p-1 text-sheet-muted hover:text-sheet-ink">
           <X size={16} aria-hidden />
@@ -80,17 +83,31 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
             );
           })}
         </div>
-        <label className="flex items-center justify-between border-b border-[#EFEEEB] py-2.5 text-sheet-muted">
-          Counts as spending
-          <input
-            type="checkbox"
-            checked={!txn.excluded}
-            onChange={async (e) => {
-              await setExcluded(db, txn.id, !e.target.checked);
-              changed();
-            }}
-          />
-        </label>
+        {moneyIn ? (
+          <label className="flex items-center justify-between border-b border-[#EFEEEB] py-2.5 text-sheet-muted">
+            Counts as income
+            <input
+              type="checkbox"
+              checked={income}
+              onChange={async (e) => {
+                await setCountsAsIncome(db, txn.id, e.target.checked);
+                changed();
+              }}
+            />
+          </label>
+        ) : (
+          <label className="flex items-center justify-between border-b border-[#EFEEEB] py-2.5 text-sheet-muted">
+            Counts as spending
+            <input
+              type="checkbox"
+              checked={!txn.excluded}
+              onChange={async (e) => {
+                await setExcluded(db, txn.id, !e.target.checked);
+                changed();
+              }}
+            />
+          </label>
+        )}
         <label className="block py-2.5 text-sheet-muted">
           Note
           <textarea

@@ -134,7 +134,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
               {[
                 [importCount, "New transactions", true],
                 [ready.preview.duplicates.length, "Already imported", false],
-                [ready.preview.excludedCount, isCard ? "Payments excluded" : "Transfers and income excluded", false],
+                [ready.preview.excludedCount, isCard ? "Payments excluded" : "Income and transfers, not spending", false],
               ].map(([n, label, ink]) => (
                 <div key={label as string} className="bg-white py-3 pr-3 first:pl-0 [&:not(:first-child)]:pl-4">
                   <b className={`num block text-2xl font-medium ${ink ? "text-sheet-hi" : "text-sheet-muted"}`}>{n as number}</b>

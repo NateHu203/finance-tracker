@@ -46,6 +46,8 @@
   /* Only for over / under last month */
   --over: #D64541;
   --under: #1F9D6B;
+  /* Money received */
+  --income: #1F9D6B;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
   --font: "Satoshi", "PingFang SC", -apple-system, system-ui, sans-serif;
@@ -96,6 +98,7 @@
   --color-sheet-faint: var(--sheet-faint);
   --color-over: var(--over);
   --color-under: var(--under);
+  --color-income: var(--income);
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;

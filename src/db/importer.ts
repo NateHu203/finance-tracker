@@ -143,3 +143,12 @@ export async function setCategory(db: Db, txnId: number, categoryId: number, als
 export async function setExcluded(db: Db, txnId: number, excluded: boolean): Promise<void> {
   await db.exec("UPDATE txns SET excluded = ?, exclude_reason = ? WHERE id = ?", [excluded, excluded ? "Excluded by you" : null, txnId]);
 }
+
+/** Money received: counts as income, or (switched off) as a transfer from your own money. Never spending. */
+export async function setCountsAsIncome(db: Db, txnId: number, income: boolean): Promise<void> {
+  await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ? WHERE id = ?", [
+    income ? "income" : "transfer",
+    income ? "Income" : "Not income (you)",
+    txnId,
+  ]);
+}

@@ -63,7 +63,8 @@ export function Transactions() {
     return out;
   }, [rows]);
 
-  const excludedCount = rows?.filter((r) => r.excluded).length ?? 0;
+  const excludedCount = rows?.filter((r) => r.excluded && r.kind !== "income").length ?? 0;
+  const incomeCents = rows?.filter((r) => r.kind === "income").reduce((a, r) => a - r.amountCents, 0) ?? 0;
 
   return (
     <div className="flex h-full min-h-0">
@@ -101,7 +102,7 @@ export function Transactions() {
         <div className="mx-[38px] mt-5 mb-1.5 flex items-baseline justify-between">
           <h1 className="num text-[30px] font-medium tracking-[-.03em] text-sheet-hi">{rows ? formatCents(spent(rows)) : ""}</h1>
           <span className="text-[13px] text-sheet-muted">
-            {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}` : ""}
+            {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}${incomeCents ? `, ${formatCents(incomeCents)} income` : ""}` : ""}
           </span>
         </div>
         <h2 className="sr-only">Transactions</h2>
@@ -124,7 +125,7 @@ export function Transactions() {
                     </span>
                     <Link
                       to={`?${(() => { const n = new URLSearchParams(params); n.set("txn", String(r.id)); return n.toString(); })()}`}
-                      className={`truncate font-medium ${r.excluded ? "text-sheet-faint" : "text-sheet-ink"}`}
+                      className={`truncate font-medium ${r.excluded && r.kind !== "income" ? "text-sheet-faint" : "text-sheet-ink"}`}
                     >
                       {r.merchant}
                       <span className="sr-only">, {money(r.amountCents)}</span>
@@ -135,7 +136,7 @@ export function Transactions() {
                     <span title={r.accountName}>
                       <CardIcon name={r.accountName} />
                     </span>
-                    <span className={`num text-right ${r.excluded ? "text-sheet-faint line-through" : "font-bold text-sheet-ink"}`}>{money(r.amountCents)}</span>
+                    <span className={`num text-right ${r.kind === "income" ? "font-bold text-income" : r.excluded ? "text-sheet-faint line-through" : "font-bold text-sheet-ink"}`}>{money(r.amountCents)}</span>
                   </li>
                 ))}
               </ul>

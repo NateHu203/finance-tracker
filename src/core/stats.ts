@@ -1,5 +1,10 @@
-/** Rows the statistics read. Only excluded=false rows count; refunds are negative and lower totals. */
-export type Spend = Array<{ txnDate: string; amountCents: number; categoryId: number | null; excluded: boolean }>;
+import type { TxnKind } from "./types";
+
+/**
+ * Rows the statistics read. Only excluded=false rows count as spending; refunds are
+ * negative and lower totals. Income rows are excluded from spending and counted apart.
+ */
+export type Spend = Array<{ txnDate: string; amountCents: number; categoryId: number | null; excluded: boolean; kind?: TxnKind }>;
 
 export interface OverviewMonth {
   month: string; // YYYY-MM
@@ -89,3 +94,13 @@ export function categoryHistory(spend: Spend, categoryId: number | null, endMont
     cents: inMonth(spend, month).filter((r) => r.categoryId === categoryId).reduce((a, r) => a + r.amountCents, 0),
   }));
 }
+
+/** Money received in the month (kind "income"), up to asOf's day, as a positive number. */
+export function monthIncome(spend: Spend, month: string, asOf: string): number {
+  return spend
+    .filter((r) => r.kind === "income" && r.txnDate.startsWith(month) && day(r.txnDate) <= day(asOf))
+    .reduce((a, r) => a - r.amountCents, 0);
+}
+
+/** Whether any money received has been imported (so Income and Net are worth showing). */
+export const hasIncome = (spend: Spend) => spend.some((r) => r.kind === "income");

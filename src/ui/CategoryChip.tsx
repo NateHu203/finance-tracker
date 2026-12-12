@@ -5,12 +5,15 @@ import { createCategory, listCategories, type TxnRow } from "@/db/repo";
 import { CategoryPicker } from "./CategoryPicker";
 import { useData, useQuery } from "./data";
 
-/** A transaction's category: a chip that opens the picker, a "Categorize" button when empty, or "Excluded". */
+/** A transaction's category: a chip that opens the picker, a "Categorize" button when empty, "Income", or "Excluded". */
 export function CategoryChip({ txn }: { txn: TxnRow }) {
   const { db, changed } = useData();
   const categories = useQuery(listCategories, []) ?? [];
   const [open, setOpen] = useState(false);
 
+  if (txn.kind === "income") {
+    return <span className="rounded-md bg-[#E8F4EE] px-2.5 py-[3px] text-xs text-income">Income</span>;
+  }
   if (txn.excluded) {
     return <span className="rounded-md bg-[#F1F0EE] px-2.5 py-[3px] text-xs text-sheet-faint">Excluded</span>;
   }

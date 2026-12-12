@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatCents } from "@/core/money";
-import { categoryTotals, dailyTotals, monthsWithData, paceSeries, pickOverviewMonth, prevMonth } from "@/core/stats";
+import { categoryTotals, dailyTotals, hasIncome, monthIncome, monthsWithData, paceSeries, pickOverviewMonth, prevMonth } from "@/core/stats";
 import { listCategories, recentTxns, spendRows, type TxnRow } from "@/db/repo";
 import { CategoryIcon } from "../categoryIcon";
 import { PaceChart } from "../charts/PaceChart";
@@ -117,9 +117,9 @@ function RecentList({ rows, total }: { rows: TxnRow[]; total: number }) {
                 <span className="grid size-6 place-items-center rounded-full bg-[#F1F0EE] text-[11px] font-bold text-[#5F6166] shadow-[inset_0_0_0_.5px_rgba(0,0,0,.06)]">
                   {t.merchant.charAt(0)}
                 </span>
-                <span className={`truncate ${t.excluded ? "text-sheet-faint line-through" : ""}`}>{t.merchant}</span>
-                <span className="text-[11.5px] text-sheet-muted">{t.excluded ? "Excluded" : t.categoryName ?? "Uncategorized"}</span>
-                <span className="num text-right font-bold">{t.amountCents < 0 ? `+${formatCents(-t.amountCents)}` : formatCents(t.amountCents)}</span>
+                <span className={`truncate ${t.excluded && t.kind !== "income" ? "text-sheet-faint line-through" : ""}`}>{t.merchant}</span>
+                <span className="text-[11.5px] text-sheet-muted">{t.kind === "income" ? "Income" : t.excluded ? "Excluded" : t.categoryName ?? "Uncategorized"}</span>
+                <span className={`num text-right font-bold ${t.kind === "income" ? "text-income" : ""}`}>{t.amountCents < 0 ? `+${formatCents(-t.amountCents)}` : formatCents(t.amountCents)}</span>
               </Link>
             </li>
           );
@@ -161,6 +161,8 @@ export function Overview({ onImport }: { onImport: () => void }) {
   const dataThrough = !view.isComplete && view.asOf < today;
 
   const [whole, cents] = formatCents(shown).split(".");
+  const income = hasIncome(spend) ? monthIncome(spend, view.month, view.asOf) : null;
+  const net = income === null ? null : income - total;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -177,10 +179,27 @@ export function Overview({ onImport }: { onImport: () => void }) {
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[30px] pt-3.5 pb-6">
         <div className="flex items-end justify-between gap-6">
           <div>
+            <div className="flex items-end gap-10">
             <h1 className="num text-[64px] leading-none font-medium tracking-[-.04em] text-[#1B1C1F]">
               {whole}
               <small className="text-[30px] font-medium tracking-[-.02em] text-[#A3A4A8]">.{cents}</small>
             </h1>
+            {income !== null && (
+              <div className="flex gap-8 pb-1">
+                <div role="group" aria-label="Income">
+                  <div className="text-xs text-sheet-muted">Income</div>
+                  <div className={`num mt-1 text-[22px] leading-none font-medium tracking-[-.02em] ${income > 0 ? "text-income" : "text-sheet-muted"}`}>{formatCents(income)}</div>
+                </div>
+                <div role="group" aria-label="Net">
+                  <div className="text-xs text-sheet-muted">Net</div>
+                  <div className="num mt-1 text-[22px] leading-none font-medium tracking-[-.02em]" style={{ color: net! >= 0 ? "var(--under)" : "var(--over)" }}>
+                    {net! >= 0 ? "+" : "−"}
+                    {formatCents(Math.abs(net!))}
+                  </div>
+                </div>
+              </div>
+            )}
+            </div>
             <p className="mt-3 text-sm text-sheet-muted">
               {view.isComplete ? `Spent in ${monthLong(view.month)}` : `Spent so far in ${monthLong(view.month)}`}
               {diff === null ? (

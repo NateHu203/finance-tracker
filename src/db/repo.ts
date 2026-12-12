@@ -1,5 +1,5 @@
 import type { ExistingTxn } from "@/core/dedupe";
-import type { Account, AccountName, Category, Rule, Statement, Txn } from "@/core/types";
+import type { Account, AccountName, Category, Rule, Statement, Txn, TxnKind } from "@/core/types";
 import type { Spend } from "@/core/stats";
 import { now, type Db } from "./db";
 import { matchForm } from "@/core/merchant";
@@ -47,10 +47,10 @@ export async function countStatements(db: Db): Promise<number> {
 
 /** Every transaction as the statistics read it. */
 export async function spendRows(db: Db): Promise<Spend> {
-  const rows = await db.all<{ txn_date: string; amount_cents: number; category_id: number | null; excluded: number }>(
-    "SELECT txn_date, amount_cents, category_id, excluded FROM txns",
+  const rows = await db.all<{ txn_date: string; amount_cents: number; category_id: number | null; excluded: number; kind: TxnKind }>(
+    "SELECT txn_date, amount_cents, category_id, excluded, kind FROM txns",
   );
-  return rows.map((r) => ({ txnDate: r.txn_date, amountCents: r.amount_cents, categoryId: r.category_id, excluded: !!r.excluded }));
+  return rows.map((r) => ({ txnDate: r.txn_date, amountCents: r.amount_cents, categoryId: r.category_id, excluded: !!r.excluded, kind: r.kind }));
 }
 
 export async function listCategories(db: Db): Promise<Category[]> {

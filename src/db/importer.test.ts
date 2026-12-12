@@ -2,7 +2,7 @@ import { buildPreview } from "@/core/dedupe";
 import type { ParsedStatement, ParsedTxn } from "@/core/types";
 import { migrate, type Db } from "./db";
 import { openTestDb } from "./sqliteTest";
-import { commitImport, reapplyRules, setCategory, setExcluded, undoImport } from "./importer";
+import { commitImport, reapplyRules, setCategory, setCountsAsIncome, setExcluded, undoImport } from "./importer";
 import { existingShas, existingTxns, loadRules } from "./repo";
 
 let ord = 0;
@@ -151,5 +151,20 @@ describe("setCategory / reapplyRules / setExcluded", () => {
     expect(await db.all("SELECT excluded, exclude_reason FROM txns")).toEqual([{ excluded: 1, exclude_reason: "Excluded by you" }]);
     await setExcluded(db, id, false);
     expect(await db.all("SELECT excluded, exclude_reason FROM txns")).toEqual([{ excluded: 0, exclude_reason: null }]);
+  });
+});
+
+describe("setCountsAsIncome", () => {
+  const checking = (txns: ParsedTxn[]): ParsedStatement => ({ ...card(txns), accountName: "BoA Checking" });
+  it("money received counts as income until you say it isn't, and never as spending", async () => {
+    const db = await fresh();
+    await importFile(db, checking([t("2026-11-04", -260000, "Zelle payment from SAM K Conf# a1")]), "a");
+    const [{ id }] = await db.all<{ id: number }>("SELECT id FROM txns");
+    const row = async () => (await db.all<{ kind: string; excluded: number }>("SELECT kind, excluded FROM txns"))[0];
+    expect(await row()).toEqual({ kind: "income", excluded: 1 });
+    await setCountsAsIncome(db, id, false);
+    expect(await row()).toEqual({ kind: "transfer", excluded: 1 });
+    await setCountsAsIncome(db, id, true);
+    expect(await row()).toEqual({ kind: "income", excluded: 1 });
   });
 });
