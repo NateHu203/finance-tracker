@@ -27,6 +27,11 @@ CREATE TABLE IF NOT EXISTS statements (
   period_end TEXT NOT NULL,
   imported_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS people (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS txns (
   id INTEGER PRIMARY KEY,
   account_id INTEGER NOT NULL REFERENCES accounts(id),
@@ -41,7 +46,9 @@ CREATE TABLE IF NOT EXISTS txns (
   excluded INTEGER NOT NULL DEFAULT 0,
   exclude_reason TEXT,
   note TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  split_ways INTEGER NOT NULL DEFAULT 1,
+  person_id INTEGER REFERENCES people(id)
 );
 CREATE INDEX IF NOT EXISTS txns_match ON txns(account_id, txn_date, amount_cents);
 CREATE TABLE IF NOT EXISTS txn_sources (

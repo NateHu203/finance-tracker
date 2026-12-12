@@ -14,6 +14,27 @@ describe("migrate", () => {
     expect(cats.map((c) => c.name)).toEqual(["Dining", "Shopping", "Transport", "Household", "Other", "Subscriptions"]);
   });
 
+  it("adds the split columns and people table to a v0.1.0 database, keeping its rows", async () => {
+    const db = openTestDb();
+    // v0.1.0 txns table: no split_ways / person_id, no people table.
+    await db.exec(`CREATE TABLE txns (id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL, txn_date TEXT NOT NULL, amount_cents INTEGER NOT NULL,
+      raw_desc TEXT NOT NULL, merchant TEXT NOT NULL, desc_key TEXT NOT NULL, kind TEXT NOT NULL, category_id INTEGER,
+      category_source TEXT NOT NULL DEFAULT 'none', excluded INTEGER NOT NULL DEFAULT 0, exclude_reason TEXT, note TEXT, created_at TEXT NOT NULL)`);
+    await db.exec("INSERT INTO txns(account_id,txn_date,amount_cents,raw_desc,merchant,desc_key,kind,created_at) VALUES (1,'2026-12-01',1840,'X','X','X','charge','x')");
+    await migrate(db);
+    await migrate(db);
+    expect(await db.all("SELECT amount_cents, split_ways, person_id FROM txns")).toEqual([{ amount_cents: 1840, split_ways: 1, person_id: null }]);
+    await db.exec("INSERT INTO people(name, created_at) VALUES ('Alex R','x')");
+    await expect(db.exec("INSERT INTO people(name, created_at) VALUES ('alex r','x')")).rejects.toThrow(/UNIQUE/);
+  });
+
+  it("a fresh database has the split columns", async () => {
+    const db = openTestDb();
+    await migrate(db);
+    const cols = (await db.all<{ name: string }>("SELECT name FROM pragma_table_info('txns')")).map((c) => c.name);
+    expect(cols).toEqual(expect.arrayContaining(["split_ways", "person_id"]));
+  });
+
   it("migrate twice does not duplicate seed rows", async () => {
     const db = openTestDb();
     await migrate(db);
