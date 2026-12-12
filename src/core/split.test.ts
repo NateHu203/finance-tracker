@@ -1,4 +1,4 @@
-import { applyShare, myShareCents, peopleSummary, personBalance, type SplitRow } from "./split";
+import { applyShare, myShareCents, peopleSummary, personBalance, splitTotals, type SplitRow } from "./split";
 
 describe("myShareCents", () => {
   it("halves, odd cent to me", () => {
@@ -51,4 +51,18 @@ it("personBalance gives a settled person's all-time totals, not zeros", () => {
   ];
   expect(personBalance(rows, 2)).toMatchObject({ theirPartAllCents: 1000, paidBackCents: 1000, owesCents: 0 });
   expect(personBalance(rows, 9)).toBeNull();
+});
+
+describe("splitTotals", () => {
+  const r = (amountCents: number, personName: string | null, splitWays = 2, excluded = false) => ({ amountCents, personName, splitWays, excluded });
+  it("adds up their part per person, largest first, skipping unsplit and excluded rows", () => {
+    expect(splitTotals([r(1840, "Alex R"), r(651, "Sam K"), r(2216, "Alex R"), r(999, null, 1), r(5000, "Alex R", 2, true)])).toEqual([
+      { name: "Alex R", theirCents: 920 + 1108, count: 2 },
+      { name: "Sam K", theirCents: 325, count: 1 },
+    ]);
+  });
+  it("keeps splits with no one named together", () => {
+    expect(splitTotals([r(1000, null), r(400, null)])).toEqual([{ name: null, theirCents: 700, count: 2 }]);
+  });
+  it("is empty with nothing split", () => expect(splitTotals([r(1000, null, 1)])).toEqual([]));
 });

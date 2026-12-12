@@ -152,6 +152,12 @@ describe("Transactions", () => {
     expect(await screen.findByText("of $18.40")).toBeInTheDocument();
     expect(screen.getByText("of $6.50")).toBeInTheDocument();
     expect(screen.getAllByTitle("Split with Alex R")).toHaveLength(2);
+    // The row names who it's with; the header adds up their part.
+    expect(screen.getAllByText("Alex R", { selector: "li *" }).length).toBeGreaterThanOrEqual(2);
+    const split = screen.getByRole("group", { name: "Split" });
+    expect(split).toHaveTextContent("Split · their part$12.45");
+    expect(split).toHaveTextContent("Alex R$12.45");
+    expect(screen.queryByText(/full \$/)).toBeNull();
     expect(await db.all("SELECT split_ways FROM txns WHERE split_ways = 2")).toHaveLength(2);
     expect(screen.queryByText(/selected$/)).toBeNull();
   });
@@ -171,6 +177,7 @@ describe("Transactions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Unsplit" }));
     await screen.findAllByText("$18.40");
     expect(screen.queryAllByTitle("Split evenly")).toHaveLength(0);
+    expect(screen.queryByRole("group", { name: "Split" })).toBeNull();
   });
   it("splits one transaction from its detail panel and names who it's with", async () => {
     await setup("/transactions?month=2026-11");
