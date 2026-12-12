@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { migrate, type Db } from "@/db/db";
 import { openTestDb } from "@/db/sqliteTest";
 import { AppRoutes } from "@/App";
@@ -83,5 +84,40 @@ describe("Overview", () => {
     expect(within(rows[0]).getByText("Dining")).toBeInTheDocument();
     expect(within(rows[0]).queryByRole("img")).toBeNull();
     expect(within(rows[1]).getByText("Shopping")).toBeInTheDocument();
+  });
+  describe("split", () => {
+    beforeEach(() => localStorage.clear());
+    const withSplit = async () => {
+      const db = await dbWith([["2026-12-02", 1841, "Dining"], ["2026-12-03", 1000, "Shopping"]]);
+      await db.exec("INSERT INTO people(id,name,created_at) VALUES (1,'Alex R','x')");
+      await db.exec("UPDATE txns SET split_ways = 2, person_id = 1 WHERE amount_cents = 1841");
+      return db;
+    };
+
+    it("counts only my share of split charges, and can show full amounts", async () => {
+      show(await withSplit());
+      expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("$19.21"); // 921 + 1000
+      expect(screen.getByText(/Your share so far in December/)).toBeInTheDocument();
+      expect(screen.getByText(/Full amount \$28\.41/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("radio", { name: "Full amount" }));
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("$28.41");
+      expect(localStorage.getItem("finance.shareMode")).toBe("full");
+    });
+
+    it("shows who I split with this month and what they owe", async () => {
+      show(await withSplit());
+      const line = await screen.findByRole("link", { name: /Split with Alex R/ });
+      expect(line).toHaveTextContent("1 transaction in December");
+      expect(line).toHaveTextContent("Together $18.41");
+      expect(line).toHaveTextContent("Alex R’s part $9.20");
+      expect(line).toHaveTextContent("Owes you $9.20");
+    });
+
+    it("has no Amounts switch and no Split with line when nothing is split", async () => {
+      show(await dbWith([["2026-12-02", 1841, "Dining"]]));
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.queryByRole("radiogroup", { name: "Amounts" })).toBeNull();
+      expect(screen.queryByText(/Split with/)).toBeNull();
+    });
   });
 });

@@ -2,7 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatCents } from "@/core/money";
 import { categoryTotals, dailyTotals, daysIn, hasIncome, monthIncome, monthsWithData, paceSeries, pickOverviewMonth, prevMonth } from "@/core/stats";
-import { listCategories, recentTxns, spendRows, type TxnRow } from "@/db/repo";
+import { listCategories, recentTxns, spendRows, splitRows, type TxnRow } from "@/db/repo";
+import { applyShare, peopleSummary, type PersonSummary, type ShareMode } from "@/core/split";
+import { Users } from "lucide-react";
+import { useShareMode } from "../shareMode";
 import { CategoryIcon } from "../categoryIcon";
 import { PaceChart } from "../charts/PaceChart";
 import { useData, useQuery } from "../data";
@@ -82,6 +85,65 @@ export function MonthSwitch({ months, value, onChange }: { months: string[]; val
   );
 }
 
+function ShareSwitch({ value, onChange }: { value: ShareMode; onChange: (m: ShareMode) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Amounts" className="flex rounded-[9px] bg-[#EFEEEB] p-[3px] text-xs">
+      {([["mine", "My share"], ["full", "Full amount"]] as const).map(([m, label]) => (
+        <button
+          key={m}
+          role="radio"
+          aria-checked={value === m}
+          onClick={() => onChange(m)}
+          className={`rounded-md px-3 py-1 font-medium transition-colors duration-200 ${
+            value === m ? "bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.08),0_0_0_.5px_rgba(0,0,0,.07)]" : "text-sheet-muted hover:text-sheet-ink"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One line per person I split with this month, or who still owes (or is owed) money. */
+function SplitWith({ people, month }: { people: PersonSummary[]; month: string }) {
+  if (people.length === 0) return null;
+  return (
+    <section aria-label="Split with" className="mt-[18px] rounded-[10px] px-4 py-1 shadow-[inset_0_0_0_1px_#E9E8E5]">
+      {people.map((p) => (
+        <Link
+          key={p.personId}
+          to={`/transactions?month=${month}`}
+          className="grid h-[52px] grid-cols-[28px_minmax(0,1fr)_auto_auto_auto] items-center gap-7 text-[13px] [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line"
+        >
+          <span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#EEF1FB] text-[#3B5BDB]">
+            <Users size={14} strokeWidth={2} />
+          </span>
+          <span className="truncate">
+            <b className="font-bold">Split with {p.name}</b>
+            <span className="text-sheet-muted">
+              {" "}· {p.monthCount} {p.monthCount === 1 ? "transaction" : "transactions"} in {monthLong(month)}
+            </span>
+          </span>
+          <span className="text-sheet-muted">
+            Together <b className="num text-sheet-ink">{formatCents(p.togetherCents)}</b>
+          </span>
+          <span className="text-sheet-muted">
+            {p.name}’s part <b className="num text-sheet-ink">{formatCents(p.theirPartCents)}</b>
+          </span>
+          {p.owesCents > 0 ? (
+            <span className="num rounded-md bg-[#FCEDEC] px-2.5 py-1 font-bold text-[#B8322E]">Owes you {formatCents(p.owesCents)}</span>
+          ) : p.owesCents < 0 ? (
+            <span className="num rounded-md bg-[#F1F0EE] px-2.5 py-1 font-bold text-sheet-ink">You owe {formatCents(-p.owesCents)}</span>
+          ) : (
+            <span className="text-sheet-muted">Settled</span>
+          )}
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 function Delta({ cents }: { cents: number | null }) {
   if (cents === null) return <span />;
   if (Math.abs(cents) < 100) return <span className="num text-right text-xs text-sheet-faint">Same</span>;
@@ -132,7 +194,11 @@ function RecentList({ rows, total }: { rows: TxnRow[]; total: number }) {
 export function Overview({ onImport }: { onImport: () => void }) {
   const { today } = useData();
   const [params, setParams] = useSearchParams();
-  const spend = useQuery(spendRows, []);
+  const raw = useQuery(spendRows, []);
+  const splits = useQuery(splitRows, []);
+  const [mode, setMode] = useShareMode();
+  const hasSplits = !!raw?.some((r) => (r.splitWays ?? 1) > 1);
+  const spend = raw ? applyShare(raw, mode) : undefined;
   const cats = useQuery(listCategories, []);
   const view = spend ? pickOverviewMonth(spend, today, params.get("month") ?? undefined) : undefined;
   const month = view?.month ?? "";
@@ -148,7 +214,7 @@ export function Overview({ onImport }: { onImport: () => void }) {
     return () => clearTimeout(t);
   }, []);
 
-  if (!view || !spend || !pace) return null;
+  if (!view || !spend || !raw || !pace) return null;
 
   const asOfDay = Number(view.asOf.slice(8, 10));
   const prev = prevMonth(view.month);
@@ -164,17 +230,23 @@ export function Overview({ onImport }: { onImport: () => void }) {
   // All money received this month so far: a paycheck after the last purchase still counts.
   const income = hasIncome(spend) ? monthIncome(spend, view.month, `${view.month}-${daysIn(view.month)}`) : null;
   const net = income === null ? null : income - total;
+  const fullTotal = paceSeries(raw, view.month, view.asOf).current.at(-1) ?? 0;
+  const sharing = mode === "mine" && fullTotal !== total;
+  const people = splits ? peopleSummary(splits, view.month) : [];
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div data-tauri-drag-region className="flex h-[54px] shrink-0 items-center justify-between px-7">
         <MonthSwitch months={months} value={view.month} onChange={(m) => setParams({ month: m })} />
+        <div className="flex items-center gap-3">
+        {hasSplits && <ShareSwitch value={mode} onChange={setMode} />}
         <button
           onClick={onImport}
           className="rounded-md bg-[#1B1C1F] px-3.5 py-[7px] text-[12.5px] font-bold text-sheet shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-transform duration-200 active:scale-[.97]"
         >
           Import statement
         </button>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[30px] pt-3.5 pb-6">
@@ -202,7 +274,9 @@ export function Overview({ onImport }: { onImport: () => void }) {
             )}
             </div>
             <p className="mt-3 text-sm text-sheet-muted">
-              {view.isComplete ? `Spent in ${monthLong(view.month)}` : `Spent so far in ${monthLong(view.month)}`}
+              {sharing
+                ? view.isComplete ? `Your share in ${monthLong(view.month)}` : `Your share so far in ${monthLong(view.month)}`
+                : view.isComplete ? `Spent in ${monthLong(view.month)}` : `Spent so far in ${monthLong(view.month)}`}
               {diff === null ? (
                 <>. <span>Import two or more months to compare.</span></>
               ) : Math.abs(diff) < 100 ? (
@@ -216,7 +290,7 @@ export function Overview({ onImport }: { onImport: () => void }) {
                   than {view.isComplete ? monthLong(prev) : `this point in ${monthLong(prev)}`}
                 </>
               )}
-              {dataThrough && <> · Data through {dayLabel(view.asOf)}</>}
+              {sharing ? <> · Full amount {formatCents(fullTotal)}</> : dataThrough && <> · Data through {dayLabel(view.asOf)}</>}
             </p>
           </div>
           <div className="flex gap-4 pb-2 text-xs text-sheet-muted">
@@ -246,6 +320,8 @@ export function Overview({ onImport }: { onImport: () => void }) {
             previousName={monthShort(prev)}
           />
         </div>
+
+        <SplitWith people={people} month={view.month} />
 
         <div className="relative mt-[22px] grid grid-cols-[1fr_1.05fr] gap-7 border-t border-line pt-[18px]">
           <section className="min-w-0">
