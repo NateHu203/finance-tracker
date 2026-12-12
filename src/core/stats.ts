@@ -4,7 +4,7 @@ import type { TxnKind } from "./types";
  * Rows the statistics read. Only excluded=false rows count as spending; refunds are
  * negative and lower totals. Income rows are excluded from spending and counted apart.
  */
-export type Spend = Array<{ txnDate: string; amountCents: number; categoryId: number | null; excluded: boolean; kind?: TxnKind }>;
+export type Spend = Array<{ txnDate: string; amountCents: number; categoryId: number | null; excluded: boolean; kind?: TxnKind; splitWays?: number }>;
 
 export interface OverviewMonth {
   month: string; // YYYY-MM
