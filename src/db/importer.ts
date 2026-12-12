@@ -1,5 +1,5 @@
 import type { ImportPreview, PlannedTxn } from "@/core/dedupe";
-import { descriptionKey } from "@/core/merchant";
+import { rulePattern } from "@/core/merchant";
 import { classifyKind, pickRule } from "@/core/rules";
 import type { AccountKind, CategorySource, ParsedStatement } from "@/core/types";
 import { now, type Db } from "./db";
@@ -46,7 +46,7 @@ export async function commitImport(db: Db, a: CommitArgs): Promise<{ statementId
     for (const [merchant, categoryName] of Object.entries(a.merchantChoices)) {
       const sample = toInsert.find((t) => t.merchant === merchant);
       const categoryId = cats.get(categoryName);
-      if (sample && categoryId) await upsertUserRule(db, sample.descKey, categoryId);
+      if (sample && categoryId) await upsertUserRule(db, rulePattern(sample.rawDesc), categoryId);
     }
 
     for (const t of toInsert.sort((x, y) => x.ordinal - y.ordinal)) {
@@ -141,7 +141,7 @@ export async function setCategory(db: Db, txnId: number, categoryId: number, als
   await db.exec("UPDATE txns SET category_id = ?, category_source = 'manual' WHERE id = ?", [categoryId, txnId]);
   if (!alsoCreateRule) return;
   const [row] = await db.all<{ raw_desc: string }>("SELECT raw_desc FROM txns WHERE id = ?", [txnId]);
-  await upsertUserRule(db, descriptionKey(row.raw_desc), categoryId);
+  await upsertUserRule(db, rulePattern(row.raw_desc), categoryId);
   await reapplyRules(db);
 }
 

@@ -1,4 +1,4 @@
-import { normalizeMerchant, descriptionKey } from "./merchant";
+import { normalizeMerchant, descriptionKey, matchForm, rulePattern } from "./merchant";
 
 describe("normalizeMerchant", () => {
   it.each([
@@ -33,5 +33,32 @@ describe("descriptionKey", () => {
   });
   it("keeps different merchants apart", () => {
     expect(descriptionKey("DOORDASH")).not.toBe(descriptionKey("SWEETGREEN"));
+  });
+  // The key is also the pattern an "Always" rule saves, so it must catch the next charge too.
+  it("uses only the company of a BoA transfer, not its changing ID or the account holder", () => {
+    const a = "Verra DES:WEB PMTS ID:NJR5VG INDN:Alex Sample CO ID:1000000001 WEB";
+    const b = "Verra DES:WEB PMTS ID:CKNJVG INDN:Alex Sample CO ID:1000000001 WEB";
+    expect(descriptionKey(a)).toBe("VERRA");
+    expect(descriptionKey(b)).toBe("VERRA");
+  });
+  it("drops BoA's 'PURCHASE 1111' prefix and a payment processor's name", () => {
+    expect(descriptionKey("PURCHASE 1111 PAYPAL *VISIBLESERV 402-935-7733 CO")).toBe("VISIBLESERV");
+    expect(descriptionKey("CHECKCARD 1104 TRADER JOE'S #552 OAKLAND CA")).toBe(descriptionKey("TRADER JOE'S #17"));
+  });
+  it("drops a dangling dash", () => {
+    expect(descriptionKey("TST* PHIN COFFEE HOUSE - ALLSTON MA")).toBe("PHIN COFFEE HOUSE");
+  });
+});
+
+describe("rulePattern", () => {
+  const hits = (pattern: string, raw: string) => matchForm(raw).includes(matchForm(pattern));
+  it("is text the next charge at the same place actually contains", () => {
+    const p = rulePattern("MCDONALD'S F6839 BRIGHTON MA");
+    expect(p).toBe("MCDONALD'S");
+    expect(hits(p, "MCDONALD'S F1234 BRIGHTON MA")).toBe(true);
+  });
+  it("keeps the whole name when nothing is dropped in the middle", () => {
+    expect(rulePattern("TST* PHIN COFFEE HOUSE - 857-275-5895 MA")).toBe("PHIN COFFEE HOUSE");
+    expect(rulePattern("Verra DES:WEB PMTS ID:NJR5VG INDN:Alex Sample CO ID:1 WEB")).toBe("VERRA");
   });
 });

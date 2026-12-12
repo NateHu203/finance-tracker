@@ -50,11 +50,32 @@ export function normalizeMerchant(raw: string): string {
   return words.length ? words.map(titleCase).join(" ") : titleCase(raw.trim());
 }
 
-/** Stable key for de-duplication: same merchant, different store number or spacing → same key. */
+/**
+ * Stable key for a merchant: same merchant, different store number, spacing or BoA
+ * reference → same key. It is also the pattern an "Always" rule saves, so it keeps
+ * only what repeats from one charge to the next.
+ */
 export function descriptionKey(raw: string): string {
-  const words = coreWords(flat(stripPrefix(raw)));
-  return words.length ? words.join(" ") : flat(raw.toUpperCase());
+  const u = raw.toUpperCase().trim();
+  const base = u.match(ACH)?.[1] ?? u.replace(BANK_CARD, "");
+  const words = coreWords(flat(stripPrefix(base))).filter((w) => w !== "-");
+  return words.length ? words.join(" ") : flat(u);
 }
 
 /** Uppercase, '*' as a space, single spaces: the form rules are matched against. */
 export const matchForm = (s: string) => flat(s.toUpperCase());
+
+/**
+ * The text an "Always" rule saves for a transaction: the longest start of its merchant key
+ * that appears word for word in the description, so the next charge there matches too
+ * (the key itself skips store numbers, which differ from charge to charge).
+ */
+export function rulePattern(raw: string): string {
+  const words = descriptionKey(raw).split(" ");
+  const hay = matchForm(raw);
+  for (let n = words.length; n > 0; n--) {
+    const p = words.slice(0, n).join(" ");
+    if (hay.includes(matchForm(p))) return p;
+  }
+  return descriptionKey(raw);
+}
