@@ -303,7 +303,7 @@ export function Transactions() {
           {rows && rows.length === 0 && <li className="px-2.5 py-10 text-sm text-sheet-muted">No transactions match these filters.</li>}
         </ul>
       </div>
-      {openId && <TxnDetail key={openId} txnId={openId} onClose={() => set("txn", "")} />}
+      {openId && <TxnDetail txnId={openId} onClose={() => set("txn", "")} />}
     </div>
   );
 }

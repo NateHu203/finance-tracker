@@ -3,7 +3,7 @@ import type { ParsedStatement, ParsedTxn } from "@/core/types";
 import { migrate, type Db } from "./db";
 import { openTestDb } from "./sqliteTest";
 import { commitImport, reapplyRules, setCategory, setCategoryMany, setCountsAsIncome, setExcluded, setRepayment, setSplit, undoImport } from "./importer";
-import { createPerson, existingShas, existingTxns, loadRules, spendRows, splitRows } from "./repo";
+import { categoryMerchants, createPerson, existingShas, existingTxns, loadRules, spendRows, splitRows } from "./repo";
 
 let ord = 0;
 const t = (txnDate: string, amountCents: number, rawDesc: string): ParsedTxn => ({
@@ -265,5 +265,36 @@ describe("split", () => {
     const charge = await idOf(db, "SWEETGREEN OAKLAND CA");
     await setRepayment(db, charge, await createPerson(db, "Alex R"));
     expect(await state(db, charge)).toMatchObject({ kind: "charge", excluded: 0, person_id: null });
+  });
+
+  it("'Not a repayment' leaves a transfer that was never a repayment alone", async () => {
+    const db = await fresh();
+    await importFile(db, checking([t("2026-12-11", -50000, "Zelle payment from ALEX R Conf# r1")]), "z");
+    const id = await idOf(db, "Zelle payment from ALEX R Conf# r1");
+    await setCountsAsIncome(db, id, false);
+    await setRepayment(db, id, null);
+    expect(await state(db, id)).toMatchObject({ kind: "transfer", exclude_reason: "Not income (you)" });
+  });
+
+  it("a split charge a new rule excludes is unsplit, so it can't halve my spending later", async () => {
+    const db = await fresh();
+    await importFile(db, card([t("2026-11-28", 8000, "VENMO CASHOUT")]), "a");
+    const id = await idOf(db, "VENMO CASHOUT");
+    await setSplit(db, [id], { personId: await createPerson(db, "Alex R") });
+    await db.exec("INSERT INTO rules(pattern, category_id, exclude, source, created_at) VALUES ('VENMO', NULL, 1, 'user', 'now')");
+    await reapplyRules(db);
+    expect(await state(db, id)).toMatchObject({ excluded: 1, split_ways: 1, person_id: null });
+  });
+
+  it("categoryMerchants counts my share in mine mode", async () => {
+    const db = await fresh();
+    await importFile(db, card([t("2026-11-28", 8001, "SWEETGREEN OAKLAND CA"), t("2026-11-29", -8001, "SWEETGREEN OAKLAND CA")]), "a");
+    const [{ category_id }] = await db.all<{ category_id: number }>("SELECT category_id FROM txns LIMIT 1");
+    await db.exec("UPDATE txns SET split_ways = 2");
+    await db.exec("UPDATE txns SET amount_cents = 1841 WHERE amount_cents = -8001");
+    expect((await categoryMerchants(db, category_id, "2026-11", "mine"))[0].cents).toBe(4001 + 921);
+    expect((await categoryMerchants(db, category_id, "2026-11", "full"))[0].cents).toBe(8001 + 1841);
+    await db.exec("UPDATE txns SET amount_cents = -8001 WHERE amount_cents = 1841");
+    expect((await categoryMerchants(db, category_id, "2026-11", "mine"))[0].cents).toBe(4001 - 4000);
   });
 });

@@ -1,4 +1,4 @@
-import { applyShare, myShareCents, peopleSummary, type SplitRow } from "./split";
+import { applyShare, myShareCents, peopleSummary, personBalance, type SplitRow } from "./split";
 
 describe("myShareCents", () => {
   it("halves, odd cent to me", () => {
@@ -37,4 +37,18 @@ it("peopleSummary leaves out people with nothing this month and a zero balance",
     { personId: 2, personName: "Sam K", txnDate: "2026-10-09", amountCents: -1000, splitWays: 1, kind: "transfer", excluded: true, excludeReason: "Repayment" },
   ];
   expect(peopleSummary(rows, "2026-12")).toEqual([]);
+});
+
+it("applyShare halves only charges and refunds", () => {
+  const s = [{ txnDate: "2026-12-01", amountCents: 8000, categoryId: 1, excluded: false, kind: "transfer" as const, splitWays: 2 }];
+  expect(applyShare(s, "mine")[0].amountCents).toBe(8000);
+});
+
+it("personBalance gives a settled person's all-time totals, not zeros", () => {
+  const rows: SplitRow[] = [
+    { personId: 2, personName: "Sam K", txnDate: "2026-10-01", amountCents: 2000, splitWays: 2, kind: "charge", excluded: false, excludeReason: null },
+    { personId: 2, personName: "Sam K", txnDate: "2026-12-09", amountCents: -1000, splitWays: 1, kind: "transfer", excluded: true, excludeReason: "Repayment" },
+  ];
+  expect(personBalance(rows, 2)).toMatchObject({ theirPartAllCents: 1000, paidBackCents: 1000, owesCents: 0 });
+  expect(personBalance(rows, 9)).toBeNull();
 });

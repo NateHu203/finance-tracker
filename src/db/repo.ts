@@ -1,7 +1,7 @@
 import type { ExistingTxn } from "@/core/dedupe";
 import type { Account, AccountName, Category, Rule, Statement, Txn, TxnKind } from "@/core/types";
 import type { Spend } from "@/core/stats";
-import type { SplitRow } from "@/core/split";
+import type { ShareMode, SplitRow } from "@/core/split";
 import { now, type Db } from "./db";
 import { matchForm } from "@/core/merchant";
 import { pickRule } from "@/core/rules";
@@ -205,9 +205,15 @@ export async function soleSourceCount(db: Db, statementId: number): Promise<numb
 }
 
 /** Where a category's money went in a month: one row per merchant. */
-export async function categoryMerchants(db: Db, categoryId: number | null, month: string) {
+export async function categoryMerchants(db: Db, categoryId: number | null, month: string, mode: ShareMode = "full") {
+  // My share, as myShareCents: amount - floor(amount / ways) * (ways - 1). SQLite's / truncates, so floor by hand.
+  const amount = mode === "full"
+    ? "amount_cents"
+    : `CASE WHEN split_ways > 1 AND kind IN ('charge','refund')
+        THEN amount_cents - ((amount_cents - ((amount_cents % split_ways) + split_ways) % split_ways) / split_ways) * (split_ways - 1)
+        ELSE amount_cents END`;
   return db.all<{ merchant: string; visits: number; cents: number }>(
-    `SELECT merchant, count(*) visits, sum(amount_cents) cents FROM txns
+    `SELECT merchant, count(*) visits, sum(${amount}) cents FROM txns
      WHERE excluded = 0 AND txn_date LIKE ? AND ${categoryId === null ? "category_id IS NULL" : "category_id = ?"}
      GROUP BY merchant ORDER BY cents DESC`,
     categoryId === null ? [`${month}-%`] : [`${month}-%`, categoryId],

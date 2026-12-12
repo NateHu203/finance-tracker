@@ -33,7 +33,7 @@ export function Categories() {
   const selectedId = Number(params.get("category")) || rows[0]?.categoryId || null;
   const selected = cats?.find((c) => c.id === selectedId) ?? null;
   const selTotal = rows.find((r) => r.categoryId === selectedId);
-  const merchants = useQuery((d) => (month && selectedId ? categoryMerchants(d, selectedId, month) : Promise.resolve([])), [month, selectedId]);
+  const merchants = useQuery((d) => (month && selectedId ? categoryMerchants(d, selectedId, month, mode) : Promise.resolve([])), [month, selectedId, mode]);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [text, setText] = useState("");
   const [into, setInto] = useState("");

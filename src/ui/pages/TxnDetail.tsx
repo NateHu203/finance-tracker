@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, FileText, X } from "lucide-react";
 import { formatCents } from "@/core/money";
 import { setCountsAsIncome, setExcluded, setRepayment, setSplit } from "@/db/importer";
-import { REPAYMENT, myShareCents, peopleSummary } from "@/core/split";
+import { REPAYMENT, myShareCents, personBalance } from "@/core/split";
 import { PersonPicker } from "../PersonPicker";
 import { createPerson, getTxn, listPeople, setNote, splitRows, txnSources } from "@/db/repo";
 import { CardIcon } from "../shell/AppShell";
@@ -27,7 +27,7 @@ function PersonField({ label, empty, pickerLabel, noneLabel, txn, onChoose }: {
   label: string;
   empty: string;
   pickerLabel: string;
-  noneLabel: string;
+  noneLabel: string | null;
   txn: { personId: number | null; personName: string | null };
   onChoose: (personId: number | null) => Promise<void>;
 }) {
@@ -86,7 +86,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
   const shown = split ? myShareCents(txn.amountCents, txn.splitWays) : txn.amountCents;
   const fmt = (c: number) => (c < 0 ? `+${formatCents(-c)}` : formatCents(c));
   const owed = repayment && txn.personId !== null && splits
-    ? peopleSummary(splits, txn.txnDate.slice(0, 7)).find((p) => p.personId === txn.personId) ?? null
+    ? personBalance(splits, txn.personId)
     : null;
   const balance = owed?.owesCents ?? 0;
 
@@ -157,7 +157,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
             label="Repayment from"
             empty="Not a repayment"
             pickerLabel="Repayment from"
-            noneLabel="Not a repayment"
+            noneLabel={repayment ? "Not a repayment" : null}
             txn={repayment ? txn : { personId: null, personName: null }}
             onChoose={async (personId) => {
               await setRepayment(db, txn.id, personId);

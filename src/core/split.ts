@@ -15,7 +15,7 @@ export function myShareCents(amountCents: number, ways: number): number {
 
 export function applyShare(spend: Spend, mode: ShareMode): Spend {
   if (mode === "full") return spend;
-  return spend.map((r) => (r.splitWays && r.splitWays > 1 ? { ...r, amountCents: myShareCents(r.amountCents, r.splitWays) } : r));
+  return spend.map((r) => (r.splitWays && r.splitWays > 1 && (r.kind === "charge" || r.kind === "refund") ? { ...r, amountCents: myShareCents(r.amountCents, r.splitWays) } : r));
 }
 
 /** A transaction that names a person: split with them, or a repayment from them. */
@@ -45,6 +45,18 @@ export interface PersonSummary {
 
 const isSplit = (r: SplitRow) => r.splitWays > 1 && (r.kind === "charge" || r.kind === "refund") && !r.excluded;
 const isRepayment = (r: SplitRow) => r.excludeReason === REPAYMENT;
+
+/** One person's all-time totals (whatever the month), or null if no row names them. */
+export function personBalance(rows: SplitRow[], personId: number): PersonSummary | null {
+  const theirs = rows.filter((r) => r.personId === personId);
+  if (theirs.length === 0) return null;
+  const p = { personId, name: theirs[0].personName, monthCount: 0, togetherCents: 0, theirPartCents: 0, theirPartAllCents: 0, paidBackCents: 0, owesCents: 0 };
+  for (const r of theirs) {
+    if (isSplit(r)) p.theirPartAllCents += r.amountCents - myShareCents(r.amountCents, r.splitWays);
+    else if (isRepayment(r)) p.paidBackCents -= r.amountCents;
+  }
+  return { ...p, owesCents: p.theirPartAllCents - p.paidBackCents };
+}
 
 /** People with a split in `month` or a balance either way; most owed first, then by name. */
 export function peopleSummary(rows: SplitRow[], month: string): PersonSummary[] {

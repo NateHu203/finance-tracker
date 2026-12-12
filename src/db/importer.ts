@@ -129,7 +129,8 @@ export async function reapplyRules(db: Db): Promise<number> {
     const updates = await planReapply(db);
     for (const u of updates) {
       if (u.exclude) {
-        await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, category_id = NULL, category_source = 'none' WHERE id = ?", [u.kind, u.reason, u.id]);
+        // Not spending any more, so not split either: a later "Counts as spending" must not count it halved.
+        await db.exec("UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, category_id = NULL, category_source = 'none', split_ways = 1, person_id = NULL WHERE id = ?", [u.kind, u.reason, u.id]);
       } else {
         await db.exec("UPDATE txns SET category_id = ?, category_source = ? WHERE id = ?", [u.categoryId, u.categoryId ? "rule" : "none", u.id]);
       }
@@ -185,11 +186,15 @@ export async function setSplit(db: Db, txnIds: number[], split: { personId: numb
   });
 }
 
-/** Money in from someone paying me back: not income. `null` makes it income again. Money that went out is left alone. */
+/** Money in from someone paying me back: not income. `null` makes a repayment income again; other rows stay as they are. Money that went out is left alone. */
 export async function setRepayment(db: Db, txnId: number, personId: number | null): Promise<void> {
+  if (personId === null) {
+    await db.exec("UPDATE txns SET kind = 'income', exclude_reason = 'Income', person_id = NULL WHERE id = ? AND exclude_reason = ?", [txnId, REPAYMENT]);
+    return;
+  }
   await db.exec(
-    `UPDATE txns SET kind = ?, excluded = 1, exclude_reason = ?, person_id = ?
+    `UPDATE txns SET kind = 'transfer', excluded = 1, exclude_reason = ?, person_id = ?
      WHERE id = ? AND amount_cents < 0 AND kind IN ('income','transfer')`,
-    personId === null ? ["income", "Income", null, txnId] : ["transfer", REPAYMENT, personId, txnId],
+    [REPAYMENT, personId, txnId],
   );
 }
