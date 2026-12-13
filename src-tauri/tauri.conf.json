@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Finance",
+  "productName": "Fina",
   "version": "../package.json",
   "identifier": "com.natehu.finance",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Finance",
+        "title": "Fina",
         "width": 1280,
         "height": 820,
         "minWidth": 1000,
