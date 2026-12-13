@@ -4,7 +4,7 @@ import { formatCents } from "@/core/money";
 import { categoryTotals, dailyTotals, daysIn, hasIncome, monthIncome, monthsWithData, paceSeries, pickOverviewMonth, prevMonth } from "@/core/stats";
 import { listCategories, recentTxns, spendRows, splitRows, type TxnRow } from "@/db/repo";
 import { applyShare, peopleSummary, type PersonSummary, type ShareMode } from "@/core/split";
-import { Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { useShareMode } from "../shareMode";
 import { CategoryIcon } from "../categoryIcon";
 import { PaceChart } from "../charts/PaceChart";
@@ -40,8 +40,29 @@ function useCountUp(target: number, key: string) {
   return shown;
 }
 
-export function MonthSwitch({ months, value, onChange }: { months: string[]; value: string; onChange: (m: string) => void }) {
+const SHOWN_MONTHS = 4;
+
+/** Four months at a time; the arrows step one month and the four slide along only when the pick leaves them. */
+export function MonthSwitch({ months, value, onChange, thisYear }: { months: string[]; value: string; onChange: (m: string) => void; thisYear: number }) {
   const wrap = useRef<HTMLDivElement>(null);
+  const [start, setStart] = useState(() => Math.max(0, months.length - SHOWN_MONTHS));
+  const at = months.indexOf(value);
+  let first = Math.min(start, Math.max(0, months.length - SHOWN_MONTHS));
+  if (at >= 0 && at < first) first = at;
+  if (at >= first + SHOWN_MONTHS) first = at - SHOWN_MONTHS + 1;
+  if (first !== start) setStart(first);
+  const visible = months.slice(first, first + SHOWN_MONTHS);
+  const label = (m: string) => (Number(m.slice(0, 4)) === thisYear ? monthShort(m) : `${monthShort(m)} \u2019${m.slice(2, 4)}`);
+  // Step from the last month asked for, so quick clicks add up before the page catches up.
+  const asked = useRef(value);
+  const seen = useRef(value);
+  if (seen.current !== value) asked.current = seen.current = value;
+  const step = (d: -1 | 1) => {
+    const from = months.indexOf(asked.current);
+    const next = months[from + d];
+    if (from >= 0 && next) onChange((asked.current = next));
+  };
+  const arrow = "grid h-7 w-6 place-items-center rounded-md text-sheet-muted transition-colors duration-200 hover:text-sheet-ink disabled:pointer-events-none disabled:opacity-30";
   const [pill, setPill] = useState<{ left: number; width: number }>();
   useLayoutEffect(() => {
     const measure = () => {
@@ -58,8 +79,8 @@ export function MonthSwitch({ months, value, onChange }: { months: string[]; val
       live = false;
       ro?.disconnect();
     };
-  }, [value, months.join()]);
-  return (
+  }, [value, visible.join()]);
+  const group = (
     <div ref={wrap} role="radiogroup" aria-label="Month" className="relative flex rounded-[9px] bg-[#EFEEEB] p-[3px] text-[12.5px]">
       {pill && (
         <span
@@ -69,7 +90,7 @@ export function MonthSwitch({ months, value, onChange }: { months: string[]; val
           style={pill}
         />
       )}
-      {months.map((m) => (
+      {visible.map((m) => (
         <button
           key={m}
           data-month={m}
@@ -78,9 +99,21 @@ export function MonthSwitch({ months, value, onChange }: { months: string[]; val
           onClick={() => onChange(m)}
           className={`relative z-10 px-3.5 py-[5px] font-medium transition-colors duration-300 ${m === value ? "text-ink" : "text-sheet-muted hover:text-sheet-ink"}`}
         >
-          {monthShort(m)}
+          {label(m)}
         </button>
       ))}
+    </div>
+  );
+  if (months.length < 2) return group;
+  return (
+    <div className="flex items-center gap-1">
+      <button type="button" aria-label="Earlier month" title="Earlier month" disabled={at <= 0} onClick={() => step(-1)} className={arrow}>
+        <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
+      </button>
+      {group}
+      <button type="button" aria-label="Later month" title="Later month" disabled={at < 0 || at >= months.length - 1} onClick={() => step(1)} className={arrow}>
+        <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
+      </button>
     </div>
   );
 }
@@ -223,7 +256,7 @@ export function Overview({ onImport }: { onImport: () => void }) {
   const byCat = categoryTotals(spend, view.month, view.asOf);
   const topCat = Math.max(1, ...byCat.map((c) => c.cents));
   const catName = (id: number | null) => cats?.find((c) => c.id === id)?.name ?? null;
-  const months = monthsWithData(spend).slice(-4);
+  const months = monthsWithData(spend);
   const dataThrough = !view.isComplete && view.asOf < today;
 
   const [whole, cents] = formatCents(shown).split(".");
@@ -237,7 +270,7 @@ export function Overview({ onImport }: { onImport: () => void }) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div data-tauri-drag-region className="flex h-[54px] shrink-0 items-center justify-between px-7">
-        <MonthSwitch months={months} value={view.month} onChange={(m) => setParams({ month: m })} />
+        <MonthSwitch months={months} value={view.month} onChange={(m) => setParams({ month: m })} thisYear={Number(today.slice(0, 4))} />
         <div className="flex items-center gap-3">
         {hasSplits && <ShareSwitch value={mode} onChange={setMode} />}
         <button
