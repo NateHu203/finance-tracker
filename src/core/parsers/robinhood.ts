@@ -71,10 +71,21 @@ export function parseRobinhoodPdf(lines: PdfLine[]): ParsedStatement {
 
 const ROBINHOOD_NOT_YET = "This Robinhood PDF isn't a card statement. Export the CSV from Robinhood instead.";
 
-const CSV_HEADER = /^Date,Amount,Points,Balance,Status,Type,Merchant,Description/i;
+const CSV_COLUMNS = ["date", "amount", "points", "balance", "status", "type", "merchant", "description"] as const;
+type CsvColumn = (typeof CSV_COLUMNS)[number];
+
+/** Where each column we need sits in this header, or null if one is missing. Later exports add columns (Time, Cardholder), so match by name. */
+function csvColumns(header: string[]): Record<CsvColumn, number> | null {
+  const names = header.map((h) => h.trim().toLowerCase());
+  const at = Object.fromEntries(CSV_COLUMNS.map((c) => [c, names.indexOf(c)])) as Record<CsvColumn, number>;
+  return CSV_COLUMNS.every((c) => at[c] >= 0) ? at : null;
+}
 
 /** The Gold Card export never names Robinhood; its columns do. */
-export const looksLikeRobinhoodCsv = (text: string) => CSV_HEADER.test(text.trimStart().split(/\r?\n/, 1)[0] ?? "");
+export const looksLikeRobinhoodCsv = (text: string) => {
+  const header = Papa.parse<string[]>(text.replace(/^\uFEFF/, "").trimStart().split(/\r?\n/, 1)[0] ?? "").data[0] ?? [];
+  return csvColumns(header) !== null;
+};
 
 /** Robinhood's Merchant column, tidied; undefined when it's mangled (e.g. "McDonald__", "Riot* An6r47"). */
 function merchantName(raw: string | undefined): string | undefined {
@@ -88,14 +99,15 @@ function merchantName(raw: string | undefined): string | undefined {
 }
 
 const isoDate = (s: string) => {
-  const m = s.trim().match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  const m = s.trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
   if (!m) throw new UnsupportedFileError(NOT_A_STATEMENT);
   return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
 };
 
 /**
- * Robinhood Gold Card CSV export, newest first:
- * Date,Amount,Points,Balance,Status,Type,Merchant,Description.
+ * Robinhood Gold Card CSV export, newest first, with columns Date, Amount,
+ * Points, Balance, Status, Type, Merchant, Description (newer exports add Time
+ * and Cardholder, and write dates 2026-12-04 instead of 2026/12/04).
  * Purchases are positive and payments negative, which is already our sign.
  * Many posted rows leave Amount blank; the running Balance gives it
  * (this row's balance minus the next older row's). Pending rows are skipped:
@@ -104,12 +116,13 @@ const isoDate = (s: string) => {
  */
 export function parseRobinhoodCsv(text: string): ParsedStatement {
   const rows = Papa.parse<string[]>(text.replace(/^﻿/, ""), { skipEmptyLines: false }).data;
-  if (!CSV_HEADER.test((rows[0] ?? []).join(","))) throw new UnsupportedFileError(NOT_A_STATEMENT);
+  const col = csvColumns(rows[0] ?? []);
+  if (!col) throw new UnsupportedFileError(NOT_A_STATEMENT);
 
   type Row = { line: number; date: string; amount: number | null; balance: number | null; desc: string; merchant?: string };
   const posted: Row[] = [];
   rows.slice(1).forEach((r, i) => {
-    const [date, amount, , balance, status, , merchant, description] = r;
+    const [date, amount, balance, status, merchant, description] = [r[col.date], r[col.amount], r[col.balance], r[col.status], r[col.merchant], r[col.description]];
     if (!date?.trim() || status?.trim().toLowerCase() !== "posted") return;
     posted.push({
       line: i + 2,
