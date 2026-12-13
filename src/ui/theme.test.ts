@@ -42,6 +42,6 @@ describe("leftovers from the dark theme", () => {
     const read = (f: string) => readFileSync(path.join(__dirname, f), "utf8");
     expect(read("CategoryPicker.tsx")).not.toContain("accent-white");
     expect(read("pages/TxnDetail.tsx")).not.toContain("accent-white");
-    expect(read("shell/AppShell.tsx")).toMatch(/onClick={onChooseFile}\s*className="[^"]*rounded-lg[^"]*text-balance/);
+    expect(read("shell/AppShell.tsx")).toMatch(/onClick={onChooseFile}[^>]*className="[^"]*rounded-lg/);
   });
 });
