@@ -6,6 +6,8 @@ import { parseRobinhoodCsv } from "./robinhood";
 
 const fixtures = path.join(__dirname, "../../../tests/fixtures");
 const madeUp = readFileSync(path.join(fixtures, "robinhood-made-up.csv"), "utf8");
+// The export as of late 2026: Time and Cardholder columns, and dates written 2026-12-04.
+const madeUp2026 = readFileSync(path.join(fixtures, "robinhood-made-up-2026.csv"), "utf8");
 const bytes = (s: string) => new TextEncoder().encode(s);
 
 describe("Robinhood Gold card CSV", () => {
@@ -85,5 +87,27 @@ describe("Robinhood Gold card CSV", () => {
     const st = parseRobinhoodCsv(readFileSync(real, "utf8"));
     expect(st.txns.length).toBeGreaterThan(50);
     expect(st.txns.every((t) => t.amountCents !== 0)).toBe(true);
+  });
+
+  describe("the newer export with Time and Cardholder columns", () => {
+    it("is still recognised as Robinhood", async () => {
+      const st = await detectAndParse("917612fc.csv", bytes(madeUp2026));
+      expect(st.accountName).toBe("Robinhood Gold");
+    });
+
+    it("reads each value from its named column, not its position, and takes dashed dates", () => {
+      const st = parseRobinhoodCsv(madeUp2026);
+      expect(st.txns).toHaveLength(4);
+      expect(st.periodStart).toBe("2026-12-01");
+      expect(st.periodEnd).toBe("2026-12-04");
+      const bakery = st.txns.find((t) => t.rawDesc.startsWith("TST*CORNER BAKERY"))!;
+      expect(bakery).toMatchObject({ txnDate: "2026-12-04", amountCents: 1400, merchant: "Corner Bakery", line: 3 });
+      expect(st.txns.find((t) => t.rawDesc === "PAYMENT - THANK YOU")!.amountCents).toBe(-20000);
+    });
+
+    it("still refuses a CSV that's missing one of the columns it needs", async () => {
+      const noBalance = madeUp2026.replace("Balance,", "").replace(/,(\d+\.\d\d|),(Posted|Pending)/g, ",$2");
+      await expect(detectAndParse("x.csv", bytes(noBalance))).rejects.toThrow("This isn't a Robinhood or BoA statement.");
+    });
   });
 });

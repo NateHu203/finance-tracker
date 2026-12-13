@@ -1,0 +1,6 @@
+Date,Time,Cardholder,Amount,Points,Balance,Status,Type,Merchant,Description
+2026-12-05,9:12 PM,Sam Example,18.40,18,,Pending,Purchase,Blue Bottle,BLUE BOTTLE COFFEE
+2026-12-04,12:03 PM,Sam Example,14.00,14,612.40,Posted,Purchase,Corner Bakery,TST*CORNER BAKERY - SPRINGFIELD
+2026-12-03,7:45 AM,Sam Example,-200.00,0,598.40,Posted,Payment,,PAYMENT - THANK YOU
+2026-12-02,6:30 PM,Alex Example,23.85,23,798.40,Posted,Purchase,Target,TARGET 00012
+2026-12-01,1:00 AM,Sam Example,774.55,0,774.55,Posted,Purchase,Amazon,AMAZON MKTPL*AB12CD
