@@ -2,13 +2,14 @@ import { migrate } from "./db";
 import { openTestDb } from "./sqliteTest";
 
 describe("migrate", () => {
-  it("seeds two accounts and six categories in order", async () => {
+  it("seeds three accounts and six categories in order", async () => {
     const db = openTestDb();
     await migrate(db);
     const accounts = await db.all<{ name: string; kind: string }>("SELECT name, kind FROM accounts ORDER BY id");
     expect(accounts).toEqual([
       { name: "Robinhood Gold", kind: "credit_card" },
       { name: "BoA Checking", kind: "checking" },
+      { name: "BoA Credit Card", kind: "credit_card" },
     ]);
     const cats = await db.all<{ name: string }>("SELECT name FROM categories ORDER BY sort");
     expect(cats.map((c) => c.name)).toEqual(["Dining", "Shopping", "Transport", "Household", "Other", "Subscriptions"]);
@@ -42,7 +43,7 @@ describe("migrate", () => {
     const [{ n }] = await db.all<{ n: number }>("SELECT count(*) n FROM categories");
     const [{ a }] = await db.all<{ a: number }>("SELECT count(*) a FROM accounts");
     expect(n).toBe(6);
-    expect(a).toBe(2);
+    expect(a).toBe(3);
   });
 
   it("statements.sha256 is unique", async () => {

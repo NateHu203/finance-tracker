@@ -2,7 +2,7 @@ export type AccountKind = "credit_card" | "checking";
 export type TxnKind = "charge" | "refund" | "payment" | "transfer" | "income";
 export type CategorySource = "rule" | "manual" | "none";
 export type RuleSource = "builtin" | "user";
-export type AccountName = "Robinhood Gold" | "BoA Checking";
+export type AccountName = "Robinhood Gold" | "BoA Checking" | "BoA Credit Card";
 
 export interface Account { id: number; name: AccountName; kind: AccountKind }
 export interface Category { id: number; name: string; sort: number }
