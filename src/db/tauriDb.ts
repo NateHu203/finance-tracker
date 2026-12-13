@@ -62,7 +62,7 @@ let ready: Promise<Db> | null = null;
 export function openAppDb(): Promise<Db> {
   ready ??= (async () => {
     const inTauri = "__TAURI_INTERNALS__" in window;
-    if (!inTauri && !import.meta.env.DEV) throw new Error("Open this app from the Finance app, not a browser.");
+    if (!inTauri && !import.meta.env.DEV) throw new Error("Open this app from the Fina app, not a browser.");
     const db = createQueuedDb(inTauri ? tauriTransport : devHttpTransport);
     await migrate(db);
     return db;
