@@ -18,6 +18,7 @@ const NAV = [
 const CARD_FACE: Record<AccountName, string> = {
   "Robinhood Gold": "linear-gradient(135deg,#E9D28A,#B8913A 55%,#E7CF86)",
   "BoA Checking": "linear-gradient(135deg,#E0263E,#9E0F22)",
+  "BoA Credit Card": "linear-gradient(135deg,#2A3F7A,#0E1838)",
 };
 
 /** The small glossy card that stands for an account. */

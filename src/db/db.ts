@@ -29,7 +29,7 @@ export async function migrate(db: Db): Promise<void> {
     if (!txnCols.has(col)) await db.exec(`ALTER TABLE txns ADD COLUMN ${col} ${def}`);
   }
   await db.exec(
-    "INSERT OR IGNORE INTO accounts(id, name, kind) VALUES (1, 'Robinhood Gold', 'credit_card'), (2, 'BoA Checking', 'checking')",
+    "INSERT OR IGNORE INTO accounts(id, name, kind) VALUES (1, 'Robinhood Gold', 'credit_card'), (2, 'BoA Checking', 'checking'), (3, 'BoA Credit Card', 'credit_card')",
   );
   const [{ n }] = await db.all<{ n: number }>("SELECT count(*) AS n FROM categories");
   if (n === 0) {
