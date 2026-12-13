@@ -124,10 +124,11 @@ export function AppShell({ children, onFiles, onChooseFile }: {
         <button
           type="button"
           onClick={onChooseFile}
-          className="flex flex-col items-center gap-1.5 rounded-lg text-balance bg-white/35 px-3 py-3.5 text-center text-xs leading-relaxed text-ink-muted shadow-[inset_0_0_0_1px_rgba(16,18,23,.08)] transition-all duration-300 hover:bg-white/70 hover:text-ink"
+          aria-label="Import a statement (PDF or CSV)"
+          title="Import a statement: drop a PDF or CSV anywhere, or click to choose one"
+          className="grid h-11 place-items-center rounded-lg bg-white/35 text-ink-muted shadow-[inset_0_0_0_1px_rgba(16,18,23,.08)] transition-all duration-300 hover:bg-white/70 hover:text-ink"
         >
-          <FileUp size={16} strokeWidth={1.75} aria-hidden />
-          Drop a statement PDF or CSV here
+          <FileUp size={18} strokeWidth={1.75} aria-hidden />
         </button>
       </aside>
 
