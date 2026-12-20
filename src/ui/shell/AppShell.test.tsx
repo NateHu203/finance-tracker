@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { migrate } from "@/db/db";
 import { openTestDb } from "@/db/sqliteTest";
 import { AppRoutes } from "@/App";
+import { stubViewport } from "@/test/viewport";
 
 async function setup(path: string, withStatement = true) {
   const db = openTestDb();
@@ -36,5 +37,29 @@ describe("AppShell", () => {
     await setup("/overview", false);
     expect(await screen.findByRole("heading", { name: "Drop your first statement here" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+  });
+});
+
+describe("icon rail at half width", () => {
+  let restore: () => void;
+  beforeEach(() => (restore = stubViewport(800)));
+  afterEach(() => restore());
+
+  it("keeps every page reachable by name, with a tooltip", async () => {
+    await setup("/overview");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["Overview", "Transactions", "Categories", "Rules", "Statements", "Accounts"]);
+    links.forEach((a) => expect(a).toHaveAttribute("title", a.getAttribute("aria-label")));
+    expect(nav).not.toHaveTextContent(/\d/);
+  });
+
+  it("shows accounts as named card links, with add and import", async () => {
+    await setup("/overview");
+    const robinhood = await screen.findByRole("link", { name: "Robinhood Gold" });
+    expect(robinhood).toHaveAttribute("title", "Robinhood Gold");
+    expect(robinhood).not.toHaveTextContent("Robinhood Gold");
+    expect(screen.getByRole("link", { name: "Add account" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import a statement (PDF or CSV)" })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { FileUp, Plus } from "lucide-react";
+import { CreditCard, FileText, FileUp, LayoutGrid, List, ListFilter, Plus, Shapes, type LucideIcon } from "lucide-react";
+import { useShell } from "./useShell";
 import type { CardColor } from "@/core/types";
 import { CARD_FACES } from "../cardColors";
 import { countTxns, listAccounts } from "@/db/repo";
@@ -8,13 +9,13 @@ import { useQuery } from "../data";
 import { UpdateNotice } from "./UpdateNotice";
 import { isTauri, listenForFileDrops, type DroppedFile } from "../platform";
 
-const NAV = [
-  { to: "/overview", label: "Overview" },
-  { to: "/transactions", label: "Transactions", count: true },
-  { to: "/categories", label: "Categories" },
-  { to: "/rules", label: "Rules" },
-  { to: "/statements", label: "Statements" },
-  { to: "/accounts", label: "Accounts" },
+const NAV: Array<{ to: string; label: string; icon: LucideIcon; count?: boolean }> = [
+  { to: "/overview", label: "Overview", icon: LayoutGrid },
+  { to: "/transactions", label: "Transactions", icon: List, count: true },
+  { to: "/categories", label: "Categories", icon: Shapes },
+  { to: "/rules", label: "Rules", icon: ListFilter },
+  { to: "/statements", label: "Statements", icon: FileText },
+  { to: "/accounts", label: "Accounts", icon: CreditCard },
 ];
 
 /** The small glossy card that stands for an account. */
@@ -46,6 +47,8 @@ export function AppShell({ children, onFiles, onChooseFile }: {
   const [dragging, setDragging] = useState(false);
   const loc = useLocation();
   const accountParam = new URLSearchParams(loc.search).get("account");
+  /** Half width: the sidebar shrinks to icons, names move to tooltips. */
+  const rail = useShell() === "rail";
 
   useEffect(() => {
     let off: (() => void) | undefined;
@@ -79,29 +82,37 @@ export function AppShell({ children, onFiles, onChooseFile }: {
         }}
       />
 
-      <aside className="relative z-10 flex w-[214px] shrink-0 flex-col px-2.5 pb-3.5">
+      <aside className={`relative z-10 flex shrink-0 flex-col pb-3.5 ${rail ? "w-[60px] px-2" : "w-[214px] px-2.5"}`}>
         <div data-tauri-drag-region className="h-[52px] shrink-0" />
         <nav aria-label="Main" className="flex flex-col gap-px">
           {NAV.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
+              aria-label={rail ? n.label : undefined}
+              title={rail ? n.label : undefined}
               className={({ isActive }) =>
-                `flex items-center justify-between px-2.5 py-[7px] text-[13px] transition-colors duration-200 ${
+                `flex items-center text-[13px] transition-colors duration-200 ${rail ? "h-9 justify-center rounded-md" : "justify-between px-2.5 py-[7px]"} ${
                   isActive
                     ? "bg-white/75 font-bold text-ink shadow-[0_1px_2px_rgba(16,18,23,.06),inset_0_0_0_.5px_rgba(16,18,23,.06)]"
                     : "font-medium text-[#3a3e47] hover:bg-black/[.045]"
                 }`
               }
             >
-              {n.label}
-              {n.count && txnCount ? <span className="num text-xs font-medium text-faint">{txnCount}</span> : null}
+              {rail ? (
+                <n.icon size={17} strokeWidth={1.75} aria-hidden />
+              ) : (
+                <>
+                  {n.label}
+                  {n.count && txnCount ? <span className="num text-xs font-medium text-faint">{txnCount}</span> : null}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        <div className="flex items-center justify-between px-2.5 pt-[18px] pb-1.5 text-[11px] font-medium text-faint">
-          Accounts
+        <div className={`flex items-center pt-[18px] pb-1.5 text-[11px] font-medium text-faint ${rail ? "justify-center" : "justify-between px-2.5"}`}>
+          {!rail && "Accounts"}
           <Link
             to="/accounts?new=1"
             aria-label="Add account"
@@ -116,12 +127,14 @@ export function AppShell({ children, onFiles, onChooseFile }: {
             <Link
               key={a.id}
               to={`/transactions?account=${a.id}`}
-              className={`flex items-center gap-[9px] px-2.5 py-[7px] text-[13px] font-medium text-[#3a3e47] transition-colors duration-200 hover:bg-black/[.045] ${
-                loc.pathname === "/transactions" && accountParam === String(a.id) ? "bg-white/60" : ""
-              }`}
+              aria-label={rail ? a.name : undefined}
+              title={rail ? a.name : undefined}
+              className={`flex items-center text-[13px] font-medium text-[#3a3e47] transition-colors duration-200 hover:bg-black/[.045] ${
+                rail ? "h-8 justify-center rounded-md" : "gap-[9px] px-2.5 py-[7px]"
+              } ${loc.pathname === "/transactions" && accountParam === String(a.id) ? "bg-white/60" : ""}`}
             >
               <CardIcon color={a.color} />
-              {a.name}
+              {!rail && <span className="min-w-0 truncate">{a.name}</span>}
             </Link>
           ))}
         </div>
