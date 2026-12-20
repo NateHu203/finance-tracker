@@ -124,7 +124,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
         </Field>
         <Field label="Account">
           <span className="inline-flex items-center gap-2">
-            <CardIcon name={txn.accountName} />
+            <CardIcon color={txn.accountColor} />
             {txn.accountName}
           </span>
         </Field>

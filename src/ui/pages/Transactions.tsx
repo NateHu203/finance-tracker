@@ -327,7 +327,7 @@ export function Transactions() {
                       <CategoryChip txn={r} />
                     </span>
                     <span title={r.accountName}>
-                      <CardIcon name={r.accountName} />
+                      <CardIcon color={r.accountColor} />
                     </span>
                     {r.splitWays > 1 ? (
                       <span className={`text-right leading-[1.15] ${r.excluded ? "text-sheet-faint line-through" : ""}`}>

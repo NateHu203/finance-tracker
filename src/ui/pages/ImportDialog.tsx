@@ -115,7 +115,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
               {ready ? `Import ${statementMonth(ready.parsed)} statement` : step.kind === "error" ? "Can't import this file" : "Reading statement…"}
             </h1>
             <p className="mt-1.5 flex items-center gap-2 truncate text-[13px] text-sheet-muted">
-              {ready && <CardIcon name={ready.account.name as never} />}
+              {ready && <CardIcon color={ready.account.color} />}
               {ready ? `${ready.account.name} · ` : ""}
               {file.name}
               {files.length > 1 && <span className="text-sheet-faint">· file {index + 1} of {files.length}</span>}
