@@ -88,6 +88,6 @@ export function parseBoaPdf(lines: PdfLine[]): ParsedStatement {
   }
   if (inTable || begin + boaCents.reduce((a, b) => a + b, 0) !== end) throw new UnsupportedFileError(DOESNT_ADD_UP);
   // Page 1 names the product, e.g. "Your Bank of America Advantage Savings" or "Your Adv Plus Banking".
-  const savings = lines.some((l) => l.page === 1 && /^Your .*\bSavings\b/i.test(l.text));
+  const savings = lines.some((l) => l.page === 1 && /^Your Bank of America\b.*\bSavings\b/.test(l.text));
   return { account: { source: "boa_deposit", last4: lastFour(lines), kind: savings ? "savings" : "checking" }, periodStart, periodEnd, txns };
 }

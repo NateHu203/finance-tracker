@@ -104,6 +104,8 @@ describe("Import asks which account", () => {
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("BoA Savings 4410");
     expect(within(dialog).getByRole("combobox", { name: "Type" })).toHaveValue("savings");
     expect(within(dialog).getByRole("combobox", { name: "Statements from" })).toHaveValue("boa_deposit");
+    // The file decides where its statements come from; picking another source would strand this one.
+    expect(within(dialog).getByRole("combobox", { name: "Statements from" })).toBeDisabled();
     expect(within(dialog).getByRole("list", { name: "Last 4 digits on file" })).toHaveTextContent("••4410");
     expect(within(dialog).getByRole("radio", { name: "Green" })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));

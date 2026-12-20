@@ -303,6 +303,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
             source: ask.parsed.account.source,
             last4s: ask.last4 ? [ask.last4] : [],
           }}
+          lockSource
           usedColors={accounts.map((a) => a.color)}
           onClose={() => setAdding(false)}
           onSaved={(id) => {

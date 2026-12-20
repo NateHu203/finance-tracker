@@ -63,13 +63,13 @@ function statement(opts: { breakAfter?: number; begin?: string; end?: string; de
 }
 
 /** A made-up BoA savings statement with no activity: summary only, no tables. */
-function savings() {
+function savings(product = "Your Bank of America Advantage Savings", promo = "You have the power to pursue your savings goals with education.") {
   const page1: PdfText[] = [
     [400, 700, "Bank of America, N.A."],
-    [36, 470, "Your Bank of America Advantage Savings"],
+    [36, 470, product],
     [36, 434, "for October 17, 2026 to November 13, 2026"],
     [378, 434, "Account number: 0000 3333 4444"],
-    [36, 400, "You have the power to pursue your savings goals with education."],
+    [36, 400, promo],
     [36, 390, "Account summary"],
     [36, 373, "Beginning balance on October 17, 2026"], [300, 373, "$100.00"],
     [36, 280, "Ending balance on November 13, 2026"], [300, 280, "$100.00"],
@@ -134,6 +134,11 @@ describe("BoA checking PDF statement", () => {
     expect(st.account).toEqual({ source: "boa_deposit", last4: "4444", kind: "savings" });
     expect(st.txns).toEqual([]);
     expect([st.periodStart, st.periodEnd]).toEqual(["2026-10-17", "2026-11-13"]);
+  });
+
+  it("a checking statement that mentions savings in a promo line stays checking", async () => {
+    const st = await detectAndParse("s.pdf", savings("Your Adv Plus Banking", "Your savings goals start with a plan."));
+    expect(st.account.kind).toBe("checking");
   });
 
   it("leaves card payments, brokerage transfers and money received out of spending", async () => {

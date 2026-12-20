@@ -19,9 +19,11 @@ const COLOR_LABEL = (c: CardColor) => c[0].toUpperCase() + c.slice(1);
  * Add or edit one account. `draft` pre-fills a new account (the import step uses it).
  * Type and source are locked once the account has statements; delete is offered only before that.
  */
-export function AccountDialog({ account, draft, hasStatements = false, usedColors = [], onSaved, onClose }: {
+export function AccountDialog({ account, draft, lockSource = false, hasStatements = false, usedColors = [], onSaved, onClose }: {
   account?: Account;
   draft?: Partial<AccountInput>;
+  /** The import step fixes the source to the statement's own. */
+  lockSource?: boolean;
   hasStatements?: boolean;
   usedColors?: CardColor[];
   onSaved: (id: number) => void;
@@ -121,7 +123,7 @@ export function AccountDialog({ account, draft, hasStatements = false, usedColor
 
         <label className="mt-3 block text-[11.5px] font-medium text-sheet-muted">
           Statements from
-          <select disabled={locked} value={a.source} onChange={(e) => set("source", e.target.value as StatementSource)} className={`${field} mt-1 w-full disabled:text-sheet-faint`}>
+          <select disabled={locked || lockSource} value={a.source} onChange={(e) => set("source", e.target.value as StatementSource)} className={`${field} mt-1 w-full disabled:text-sheet-faint`}>
             {(Object.keys(SOURCE_LABEL) as StatementSource[]).map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}
           </select>
         </label>
