@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, FileText, X } from "lucide-react";
+import { isDeposit } from "@/core/accounts";
 import { formatCents } from "@/core/money";
 import { setCountsAsIncome, setExcluded, setRepayment, setSplit } from "@/db/importer";
 import { REPAYMENT, myShareCents, personBalance } from "@/core/split";
@@ -80,7 +81,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
   if (!txn) return null;
   const income = txn.kind === "income";
   // Money into checking is income or a transfer from your own money; it is never spending.
-  const moneyIn = txn.accountName === "BoA Checking" && txn.amountCents < 0;
+  const moneyIn = isDeposit(txn.accountKind) && txn.amountCents < 0;
   const split = txn.splitWays > 1;
   const repayment = txn.excludeReason === REPAYMENT;
   const canSplit = txn.kind === "charge" || txn.kind === "refund";

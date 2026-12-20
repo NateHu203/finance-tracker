@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, X } from "lucide-react";
-import { accountKind, buildPreview, type ImportPreview } from "@/core/dedupe";
+import { isDeposit, matchAccount } from "@/core/accounts";
+import { buildPreview, type ImportPreview } from "@/core/dedupe";
 import { formatCents } from "@/core/money";
 import { detectAndParse, UnsupportedFileError } from "@/core/parsers/detect";
-import type { ParsedStatement } from "@/core/types";
+import type { Account, ParsedStatement } from "@/core/types";
 import { commitImport } from "@/db/importer";
-import { existingShas, existingTxns, listCategories, loadRules } from "@/db/repo";
+import { existingShas, existingTxns, listAccounts, listCategories, loadRules } from "@/db/repo";
 import { useData, useQuery } from "../data";
 import { sha256, storeStatementFile, type DroppedFile } from "../platform";
 import { CardIcon } from "../shell/AppShell";
@@ -26,7 +27,7 @@ function statementMonth(p: ParsedStatement): string {
 type Step =
   | { kind: "reading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; sha: string; parsed: ParsedStatement; preview: ImportPreview };
+  | { kind: "ready"; sha: string; parsed: ParsedStatement; preview: ImportPreview; account: Account; addLast4: string | null };
 
 export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose: () => void }) {
   const { db, changed } = useData();
@@ -51,8 +52,12 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
       const [prior] = await db.all<{ imported_at: string }>("SELECT imported_at FROM statements WHERE sha256 = ?", [sha]);
       if (prior) return { kind: "error", message: `This file was already imported on ${shortDate(prior.imported_at)}.` } as Step;
       const parsed = await detectAndParse(file.name, file.bytes);
-      const preview = buildPreview({ parsed, sha256: sha, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
-      return { kind: "ready", sha, parsed, preview } as Step;
+      const accounts = await listAccounts(db);
+      const match = matchAccount(parsed.account, accounts);
+      if ("ask" in match) return { kind: "error", message: "Fina can't tell which account this statement is for." } as Step;
+      const account = accounts.find((a) => a.id === match.accountId)!;
+      const preview = buildPreview({ parsed, account, sha256: sha, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
+      return { kind: "ready", sha, parsed, preview, account, addLast4: match.addLast4 } as Step;
     })().then(
       (s) => live && setStep(s),
       (e) => live && setStep({ kind: "error", message: e instanceof UnsupportedFileError ? e.message : `Couldn't read ${file.name}: ${String(e?.message ?? e)}` }),
@@ -72,6 +77,8 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
       const { statementId } = await commitImport(db, {
         preview: step.preview,
         parsed: step.parsed,
+        accountId: step.account.id,
+        addLast4: step.addLast4,
         file: { name: file.name, sha256: step.sha, storedPath },
         merchantChoices: withChoices ? Object.fromEntries(Object.entries(choices).filter(([, c]) => c)) : {},
         uncertainChoices: same,
@@ -92,7 +99,7 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
   const linksOnly = !!ready && importCount === 0 && (ready.preview.duplicates.length > 0 || ready.preview.uncertain.length > 0);
   const merchants = ready?.preview.newMerchants ?? [];
   const shown = showAll ? merchants : merchants.slice(0, SHOWN_MERCHANTS);
-  const isCard = ready && accountKind(ready.parsed.accountName) === "credit_card";
+  const isCard = ready && !isDeposit(ready.account.kind);
 
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-black/20 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -108,8 +115,8 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
               {ready ? `Import ${statementMonth(ready.parsed)} statement` : step.kind === "error" ? "Can't import this file" : "Reading statement…"}
             </h1>
             <p className="mt-1.5 flex items-center gap-2 truncate text-[13px] text-sheet-muted">
-              {ready && <CardIcon name={ready.parsed.accountName} />}
-              {ready ? `${ready.parsed.accountName} · ` : ""}
+              {ready && <CardIcon name={ready.account.name as never} />}
+              {ready ? `${ready.account.name} · ` : ""}
               {file.name}
               {files.length > 1 && <span className="text-sheet-faint">· file {index + 1} of {files.length}</span>}
             </p>

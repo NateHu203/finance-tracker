@@ -1,5 +1,5 @@
 import type { ExistingTxn } from "@/core/dedupe";
-import type { Account, AccountName, Category, Rule, Statement, Txn, TxnKind } from "@/core/types";
+import type { Account, AccountKind, CardColor, Category, Rule, Statement, Txn, TxnKind } from "@/core/types";
 import type { Spend } from "@/core/stats";
 import type { ShareMode, SplitRow } from "@/core/split";
 import { now, type Db } from "./db";
@@ -14,13 +14,13 @@ export async function loadRules(db: Db): Promise<Rule[]> {
 }
 
 export async function existingTxns(db: Db): Promise<ExistingTxn[]> {
-  const rows = await db.all<{ id: number; name: AccountName; txn_date: string; amount_cents: number; desc_key: string; raw_desc: string; periods: string | null }>(
-    `SELECT t.id, a.name, t.txn_date, t.amount_cents, t.desc_key, t.raw_desc,
+  const rows = await db.all<{ id: number; account_id: number; txn_date: string; amount_cents: number; desc_key: string; raw_desc: string; periods: string | null }>(
+    `SELECT t.id, t.account_id, t.txn_date, t.amount_cents, t.desc_key, t.raw_desc,
        (SELECT group_concat(s.period_start || '..' || s.period_end, ',') FROM txn_sources ts JOIN statements s ON s.id = ts.statement_id WHERE ts.txn_id = t.id) AS periods
-     FROM txns t JOIN accounts a ON a.id = t.account_id`,
+     FROM txns t`,
   );
   return rows.map((r) => ({
-    id: r.id, accountName: r.name, txnDate: r.txn_date, amountCents: r.amount_cents, descKey: r.desc_key, rawDesc: r.raw_desc,
+    id: r.id, accountId: r.account_id, txnDate: r.txn_date, amountCents: r.amount_cents, descKey: r.desc_key, rawDesc: r.raw_desc,
     coverage: (r.periods ?? "").split(",").filter(Boolean).map((p) => p.split("..") as [string, string]),
   }));
 }
@@ -33,14 +33,14 @@ export async function categoryIdByName(db: Db): Promise<Map<string, number>> {
   return new Map((await db.all<{ id: number; name: string }>("SELECT id, name FROM categories")).map((r) => [r.name, r.id]));
 }
 
-export async function accountIdByName(db: Db, name: AccountName): Promise<number> {
-  const [row] = await db.all<{ id: number }>("SELECT id FROM accounts WHERE name = ?", [name]);
-  if (!row) throw new Error(`Unknown account ${name}`);
-  return row.id;
-}
-
+/** Every account, hidden ones included, in display order, each with its last 4 numbers. */
 export async function listAccounts(db: Db): Promise<Account[]> {
-  return db.all<Account>("SELECT id, name, kind FROM accounts ORDER BY id");
+  const rows = await db.all<Omit<Account, "hidden" | "last4s"> & { hidden: number; numbers: string | null }>(
+    `SELECT a.id, a.name, a.kind, a.source, a.color, a.hidden, a.sort,
+       (SELECT group_concat(n.last4, ',') FROM (SELECT last4 FROM account_numbers WHERE account_id = a.id ORDER BY rowid) n) AS numbers
+     FROM accounts a ORDER BY a.sort, a.id`,
+  );
+  return rows.map(({ numbers, ...r }) => ({ ...r, hidden: !!r.hidden, last4s: numbers ? numbers.split(",") : [] }));
 }
 
 export async function countTxns(db: Db): Promise<number> {
@@ -68,14 +68,16 @@ export async function listCategories(db: Db): Promise<Category[]> {
 /** A transaction with the names the screens show next to it. */
 export interface TxnRow extends Txn {
   categoryName: string | null;
-  accountName: AccountName;
+  accountName: string;
+  accountColor: CardColor;
+  accountKind: AccountKind;
   personName: string | null;
 }
 
 const TXN_SELECT = `SELECT t.id, t.account_id AS accountId, t.txn_date AS txnDate, t.amount_cents AS amountCents, t.raw_desc AS rawDesc,
   t.merchant, t.desc_key AS descKey, t.kind, t.category_id AS categoryId, t.category_source AS categorySource,
   t.excluded, t.exclude_reason AS excludeReason, t.note, t.split_ways AS splitWays, t.person_id AS personId,
-  c.name AS categoryName, a.name AS accountName, p.name AS personName
+  c.name AS categoryName, a.name AS accountName, a.color AS accountColor, a.kind AS accountKind, p.name AS personName
   FROM txns t JOIN accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN people p ON p.id = t.person_id`;
 
 const toTxnRow = (r: TxnRow) => ({ ...r, excluded: !!r.excluded });
@@ -138,12 +140,12 @@ export async function createCategory(db: Db, name: string): Promise<number> {
   return lastId;
 }
 
-export interface StatementRow extends Statement { accountName: AccountName; txnCount: number }
+export interface StatementRow extends Statement { accountName: string; accountColor: CardColor; txnCount: number }
 
 export async function listStatements(db: Db): Promise<StatementRow[]> {
   return db.all<StatementRow>(
     `SELECT st.id, st.account_id AS accountId, st.file_name AS fileName, st.sha256, st.stored_path AS storedPath,
-       st.period_start AS periodStart, st.period_end AS periodEnd, st.imported_at AS importedAt, a.name AS accountName,
+       st.period_start AS periodStart, st.period_end AS periodEnd, st.imported_at AS importedAt, a.name AS accountName, a.color AS accountColor,
        (SELECT count(*) FROM txn_sources s WHERE s.statement_id = st.id) AS txnCount
      FROM statements st JOIN accounts a ON a.id = st.account_id ORDER BY st.period_end DESC, st.id DESC`,
   );

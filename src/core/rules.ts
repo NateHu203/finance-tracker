@@ -1,3 +1,4 @@
+import { isDeposit } from "./accounts";
 import { matchForm } from "./merchant";
 import type { AccountKind, Rule, TxnKind } from "./types";
 
@@ -31,7 +32,7 @@ export function classifyKind(amountCents: number, account: AccountKind, rule: Ru
       : { kind: "transfer", excluded: true, reason: "Transfer" };
   }
   if (amountCents < 0) {
-    return account === "checking"
+    return isDeposit(account)
       ? { kind: "income", excluded: true, reason: "Income" }
       : { kind: "refund", excluded: false, reason: null };
   }
