@@ -138,7 +138,8 @@ export function Transactions() {
 
   return (
     <div className="relative flex h-full min-h-0">
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Its own container: with the detail panel open the list can be narrow even when the window is not. */}
+      <div className="@container flex min-w-0 flex-1 flex-col">
         <div data-tauri-drag-region className="flex shrink-0 flex-wrap items-center gap-2 px-7 pt-5 @max-[560px]:px-4">
           <label className="relative flex min-w-[180px] flex-1 items-center">
             <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 text-sheet-faint" />
@@ -328,7 +329,7 @@ export function Transactions() {
                       )}
                     </Link>
                     {/* Wide: two grid cells. Narrow: one line under the merchant. */}
-                    <span className="contents @max-[560px]:col-start-2 @max-[560px]:row-start-2 @max-[560px]:flex @max-[560px]:items-center @max-[560px]:gap-2">
+                    <span className="contents @max-[560px]:col-start-2 @max-[560px]:row-start-2 @max-[560px]:flex @max-[560px]:items-center @max-[560px]:gap-2 @max-[560px]:[&_[role=dialog]]:right-auto @max-[560px]:[&_[role=dialog]]:left-0">
                       <span className="flex justify-end">
                         <CategoryChip txn={r} />
                       </span>

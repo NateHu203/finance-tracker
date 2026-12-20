@@ -39,7 +39,7 @@ export function Statements({ onImport }: { onImport: () => void }) {
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 @max-[560px]:px-5">
         <p className="mt-1 text-[13px] text-sheet-muted">Every statement you've imported. Each transaction remembers which file and line it came from.</p>
-        <table className={`${table} mt-5`}>
+        <table className={`${table} mt-5 @max-[560px]:table-fixed`}>
           <thead>
             <tr>
               <th scope="col">File</th>

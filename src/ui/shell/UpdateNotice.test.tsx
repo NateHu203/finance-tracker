@@ -48,4 +48,14 @@ describe("UpdateNotice", () => {
     await userEvent.click(screen.getByRole("button", { name: "Update and restart" }));
     expect(install).toHaveBeenCalledTimes(2);
   });
+
+  it("in the icon rail it is one labeled icon button that installs", async () => {
+    const install = vi.fn(async () => {});
+    render(<UpdateNotice compact check={async () => update(install)} />);
+    const button = await screen.findByRole("button", { name: "Update to version 0.2.0 and restart" });
+    expect(button).toHaveAttribute("title", "Update to version 0.2.0 and restart");
+    expect(screen.queryByText("Version 0.2.0 is available")).toBeNull();
+    await userEvent.click(button);
+    expect(install).toHaveBeenCalledOnce();
+  });
 });

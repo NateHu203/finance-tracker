@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { stubViewport } from "@/test/viewport";
 import userEvent from "@testing-library/user-event";
 import type { Db } from "@/db/db";
@@ -145,5 +145,22 @@ describe("Accounts at phone width", () => {
     restore = stubViewport(390);
     show(await freshDb(), "/accounts?new=1");
     expect(await screen.findByRole("dialog")).toHaveAttribute("data-sheet", "true");
+  });
+});
+
+describe("resizing the window", () => {
+  let restore: (next?: number) => void;
+  afterEach(() => restore?.());
+
+  it("an open dialog and what was typed survive a shell change", async () => {
+    restore = stubViewport(1200);
+    show(await freshDb(), "/accounts");
+    await userEvent.click(await screen.findByRole("button", { name: /Robinhood Gold/ }));
+    const name = within(screen.getByRole("dialog")).getByRole("textbox", { name: "Name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Travel card");
+    act(() => restore(800));
+    act(() => restore(390));
+    expect(within(screen.getByRole("dialog")).getByRole("textbox", { name: "Name" })).toHaveValue("Travel card");
   });
 });

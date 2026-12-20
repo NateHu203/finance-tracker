@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { Download, LoaderCircle } from "lucide-react";
 import { checkForUpdate, type AvailableUpdate } from "../platform";
 
-/** A quiet card at the foot of the sidebar when a newer version is out. Checks once per launch. */
-export function UpdateNotice({ check = checkForUpdate }: { check?: () => Promise<AvailableUpdate | null> }) {
+/** A quiet card at the foot of the sidebar when a newer version is out. Checks once per launch.
+ *  `compact`: the 60px icon rail has no room for a card, so it is one labeled icon button. */
+export function UpdateNotice({ check = checkForUpdate, compact = false }: { check?: () => Promise<AvailableUpdate | null>; compact?: boolean }) {
   const [update, setUpdate] = useState<AvailableUpdate | null>(null);
   const [state, setState] = useState<"idle" | "installing" | "failed">("idle");
 
@@ -26,6 +28,25 @@ export function UpdateNotice({ check = checkForUpdate }: { check?: () => Promise
       setState("failed");
     }
   };
+
+  if (compact) {
+    const label = state === "failed"
+      ? `Version ${update.version} didn't download. Try again`
+      : state === "installing" ? "Updating…" : `Update to version ${update.version} and restart`;
+    return (
+      <button
+        type="button"
+        onClick={install}
+        disabled={state === "installing"}
+        aria-label={label}
+        title={label}
+        className="relative mx-auto mb-2 grid size-9 place-items-center rounded-lg bg-white/70 text-ink shadow-[inset_0_0_0_1px_rgba(16,18,23,.08)] transition-colors duration-200 hover:bg-white disabled:opacity-60"
+      >
+        {state === "installing" ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : <Download size={16} strokeWidth={1.75} aria-hidden />}
+        <span aria-hidden className={`absolute top-1 right-1 size-1.5 rounded-full ${state === "failed" ? "bg-[#D64541]" : "bg-[#3B5BDB]"}`} />
+      </button>
+    );
+  }
 
   return (
     <div className="mb-2 rounded-lg bg-white/70 px-3 py-3 text-xs leading-relaxed shadow-[inset_0_0_0_1px_rgba(16,18,23,.08)]">

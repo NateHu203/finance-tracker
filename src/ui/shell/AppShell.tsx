@@ -173,7 +173,7 @@ export function AppShell({ children, onFiles, onChooseFile }: {
         </div>
 
         <div className="mt-auto" />
-        <UpdateNotice />
+        <UpdateNotice compact={rail} />
         <button
           type="button"
           onClick={onChooseFile}
@@ -192,16 +192,11 @@ export function AppShell({ children, onFiles, onChooseFile }: {
         }`}
         style={{ background: "var(--sheet)" }}
       >
-        {phone ? (
-          <>
-            {/* Room for the window's traffic lights, and something to drag the window by. */}
-            <div data-tauri-drag-region className="h-7 shrink-0" />
-            <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
-            <TabBar />
-          </>
-        ) : (
-          children
-        )}
+        {/* One tree in every shell, so crossing a width keeps pages mounted (open dialogs, typed text, scroll). */}
+        {/* On a phone: room for the window's traffic lights, and something to drag the window by. */}
+        <div data-tauri-drag-region className={phone ? "h-7 shrink-0" : "hidden"} />
+        <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
+        {phone && <TabBar />}
       </main>
 
       {dragging && (

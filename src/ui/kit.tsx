@@ -64,7 +64,7 @@ export function Modal({ label, alert, wide, onClose, children }: { label: string
     ? `${wide ? "flex h-[92%] flex-col overflow-hidden" : "max-h-[92%] overflow-y-auto px-5 pt-5 pb-7"} w-full rounded-t-xl animate-[sheet-up_.3s_var(--ease)]`
     : `${wide ? "flex h-[88vh] w-[min(940px,92vw)] flex-col overflow-hidden" : "w-[380px] p-6"} rounded-xl`;
   const modal = (
-    <div className={`${wide || sheet ? "fixed" : "absolute"} inset-0 z-40 grid bg-black/20 ${sheet ? "items-end" : "place-items-center"}`}>
+    <div className={`fixed inset-0 z-40 grid bg-black/20 ${sheet ? "items-end" : "place-items-center"}`}>
       <div
         ref={ref}
         role={alert ? "alertdialog" : "dialog"}
@@ -77,6 +77,7 @@ export function Modal({ label, alert, wide, onClose, children }: { label: string
       </div>
     </div>
   );
-  // Wide ones and sheets cover the whole window, so they escape any transformed ancestor (like the sliding detail panel).
-  return wide || sheet ? createPortal(modal, document.body) : modal;
+  // Always portaled: it covers the whole window from outside any transformed ancestor (like the sliding detail
+  // panel), and its place in the tree stays the same when the window crosses into phone width.
+  return createPortal(modal, document.body);
 }
