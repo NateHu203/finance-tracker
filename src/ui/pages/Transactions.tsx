@@ -139,7 +139,7 @@ export function Transactions() {
   return (
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div data-tauri-drag-region className="flex shrink-0 flex-wrap items-center gap-2 px-7 pt-5">
+        <div data-tauri-drag-region className="flex shrink-0 flex-wrap items-center gap-2 px-7 pt-5 @max-[560px]:px-4">
           <label className="relative flex min-w-[180px] flex-1 items-center">
             <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 text-sheet-faint" />
             <input
@@ -169,7 +169,7 @@ export function Transactions() {
           </FilterSelect>
         </div>
 
-        <div className="mx-[38px] mt-5 mb-1.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="mx-[38px] mt-5 @max-[560px]:mx-[26px] mb-1.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="flex flex-wrap items-start gap-x-10 gap-y-4">
             <div>
               <h1 className="num pt-[9px] text-[30px] leading-none font-medium tracking-[-.03em] whitespace-nowrap text-sheet-hi">{rows ? formatCents(spent(rows)) : ""}</h1>
@@ -275,7 +275,7 @@ export function Transactions() {
         </div>
         <h2 className="sr-only">Transactions</h2>
 
-        <ul aria-label="Transactions" className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
+        <ul aria-label="Transactions" className="min-h-0 flex-1 overflow-y-auto px-7 pb-8 @max-[560px]:px-4">
           {groups.map((g) => (
             <li key={g.day}>
               <div className="mt-3.5 mb-0.5 flex items-center justify-between rounded-md bg-[#F7F6F4] px-2.5 py-2 text-[13px] font-bold text-sheet-ink">
@@ -288,10 +288,10 @@ export function Transactions() {
                   return (
                   <li
                     key={r.id}
-                    className={`group grid h-[46px] rounded-md grid-cols-[28px_minmax(0,1fr)_auto_24px_96px] items-center gap-3 border-b border-[#EFEEEB] px-2.5 text-sm transition-colors duration-150 hover:bg-black/[.03] ${on ? "bg-[#EEF1FB]" : openId === r.id ? "bg-black/[.03]" : ""}`}
+                    className={`group grid h-[46px] rounded-md grid-cols-[28px_minmax(0,1fr)_auto_24px_96px] items-center gap-3 @max-[560px]:h-auto @max-[560px]:grid-cols-[28px_minmax(0,1fr)_auto] @max-[560px]:gap-y-1 @max-[560px]:py-2 border-b border-[#EFEEEB] px-2.5 text-sm transition-colors duration-150 hover:bg-black/[.03] ${on ? "bg-[#EEF1FB]" : openId === r.id ? "bg-black/[.03]" : ""}`}
                   >
                     {canCategorize(r) ? (
-                      <label className="relative grid size-7 cursor-pointer place-items-center">
+                      <label className="relative grid size-7 cursor-pointer place-items-center @max-[560px]:row-span-2">
                         <input
                           type="checkbox"
                           aria-label={`Select ${r.merchant}`}
@@ -310,13 +310,13 @@ export function Transactions() {
                         </span>
                       </label>
                     ) : (
-                      <span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#F1F0EE] text-[11px] font-bold text-[#5F6166]">
+                      <span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#F1F0EE] text-[11px] font-bold text-[#5F6166] @max-[560px]:row-span-2">
                         {r.merchant.charAt(0)}
                       </span>
                     )}
                     <Link
                       to={`?${(() => { const n = new URLSearchParams(params); n.set("txn", String(r.id)); return n.toString(); })()}`}
-                      className={`truncate font-medium ${r.excluded && r.kind !== "income" ? "text-sheet-faint" : "text-sheet-ink"}`}
+                      className={`truncate font-medium @max-[560px]:col-start-2 ${r.excluded && r.kind !== "income" ? "text-sheet-faint" : "text-sheet-ink"}`}
                     >
                       {r.merchant}
                       <span className="sr-only">, {money(r.amountCents)}</span>
@@ -327,19 +327,22 @@ export function Transactions() {
                         </span>
                       )}
                     </Link>
-                    <span className="flex justify-end">
-                      <CategoryChip txn={r} />
-                    </span>
-                    <span title={r.accountName}>
-                      <CardIcon color={r.accountColor} />
+                    {/* Wide: two grid cells. Narrow: one line under the merchant. */}
+                    <span className="contents @max-[560px]:col-start-2 @max-[560px]:row-start-2 @max-[560px]:flex @max-[560px]:items-center @max-[560px]:gap-2">
+                      <span className="flex justify-end">
+                        <CategoryChip txn={r} />
+                      </span>
+                      <span title={r.accountName}>
+                        <CardIcon color={r.accountColor} />
+                      </span>
                     </span>
                     {r.splitWays > 1 ? (
-                      <span className={`text-right leading-[1.15] ${r.excluded ? "text-sheet-faint line-through" : ""}`}>
+                      <span className={`text-right leading-[1.15] @max-[560px]:col-start-3 @max-[560px]:row-span-2 @max-[560px]:row-start-1 ${r.excluded ? "text-sheet-faint line-through" : ""}`}>
                         <span className={`num block ${r.excluded ? "" : "font-bold text-sheet-ink"}`}>{money(mine(r))}</span>
                         <span className="num block text-[11px] text-sheet-faint">of {money(r.amountCents)}</span>
                       </span>
                     ) : (
-                      <span className={`num text-right ${r.kind === "income" ? "font-bold text-income" : r.excluded ? "text-sheet-faint line-through" : "font-bold text-sheet-ink"}`}>{money(r.amountCents)}</span>
+                      <span className={`num text-right @max-[560px]:col-start-3 @max-[560px]:row-span-2 @max-[560px]:row-start-1 ${r.kind === "income" ? "font-bold text-income" : r.excluded ? "text-sheet-faint line-through" : "font-bold text-sheet-ink"}`}>{money(r.amountCents)}</span>
                     )}
                   </li>
                   );

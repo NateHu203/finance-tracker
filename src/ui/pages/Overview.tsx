@@ -147,27 +147,27 @@ function SplitWith({ people, month }: { people: PersonSummary[]; month: string }
         <Link
           key={p.personId}
           to={`/transactions?month=${month}`}
-          className="grid h-[52px] grid-cols-[28px_minmax(0,1fr)_auto_auto_auto] items-center gap-7 text-[13px] [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line"
+          className="grid h-[52px] grid-cols-[28px_minmax(0,1fr)_auto_auto_auto] items-center gap-7 text-[13px] @max-[640px]:grid-cols-[28px_minmax(0,1fr)_auto] @max-[640px]:gap-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line"
         >
           <span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#EEF1FB] text-[#3B5BDB]">
             <Users size={14} strokeWidth={2} />
           </span>
           <span className="truncate">
             <b className="font-bold">Split with {p.name}</b>
-            <span className="text-sheet-muted">
+            <span className="text-sheet-muted @max-[640px]:hidden">
               {" "}· {p.monthCount} {p.monthCount === 1 ? "transaction" : "transactions"} in {monthLong(month)}
             </span>
           </span>
-          <span className="text-sheet-muted">
+          <span className="whitespace-nowrap text-sheet-muted @max-[640px]:hidden">
             Together <b className="num text-sheet-ink">{formatCents(p.togetherCents)}</b>
           </span>
-          <span className="text-sheet-muted">
+          <span className="whitespace-nowrap text-sheet-muted @max-[640px]:hidden">
             {p.name}’s part <b className="num text-sheet-ink">{formatCents(p.theirPartCents)}</b>
           </span>
           {p.owesCents > 0 ? (
-            <span className="num rounded-md bg-[#FCEDEC] px-2.5 py-1 font-bold text-[#B8322E]">Owes you {formatCents(p.owesCents)}</span>
+            <span className="num whitespace-nowrap rounded-md bg-[#FCEDEC] px-2.5 py-1 font-bold text-[#B8322E]">Owes you {formatCents(p.owesCents)}</span>
           ) : p.owesCents < 0 ? (
-            <span className="num rounded-md bg-[#F1F0EE] px-2.5 py-1 font-bold text-sheet-ink">You owe {formatCents(-p.owesCents)}</span>
+            <span className="num whitespace-nowrap rounded-md bg-[#F1F0EE] px-2.5 py-1 font-bold text-sheet-ink">You owe {formatCents(-p.owesCents)}</span>
           ) : (
             <span className="text-sheet-muted">Settled</span>
           )}
@@ -269,24 +269,24 @@ export function Overview({ onImport }: { onImport: () => void }) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div data-tauri-drag-region className="flex h-[54px] shrink-0 items-center justify-between px-7">
+      <div data-tauri-drag-region className="flex min-h-[54px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-7 py-2 @max-[560px]:px-4">
         <MonthSwitch months={months} value={view.month} onChange={(m) => setParams({ month: m })} thisYear={Number(today.slice(0, 4))} />
         <div className="flex items-center gap-3">
         {hasSplits && <ShareSwitch value={mode} onChange={setMode} />}
         <button
           onClick={onImport}
-          className="rounded-md bg-[#1B1C1F] px-3.5 py-[7px] text-[12.5px] font-bold text-sheet shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-transform duration-200 active:scale-[.97]"
+          className="rounded-md bg-[#1B1C1F] px-3.5 py-[7px] text-[12.5px] font-bold whitespace-nowrap text-sheet shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-transform duration-200 active:scale-[.97]"
         >
           Import statement
         </button>
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[30px] pt-3.5 pb-6">
-        <div className="flex items-end justify-between gap-6">
-          <div>
-            <div className="flex items-end gap-10">
-            <h1 className="num text-[64px] leading-none font-medium tracking-[-.04em] text-[#1B1C1F]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[30px] pt-3.5 pb-6 @max-[560px]:px-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-end gap-x-10 gap-y-3">
+            <h1 className="num whitespace-nowrap text-[64px] leading-none @max-[560px]:text-[52px] font-medium tracking-[-.04em] text-[#1B1C1F]">
               {whole}
               <small className="text-[30px] font-medium tracking-[-.02em] text-[#A3A4A8]">.{cents}</small>
             </h1>
@@ -294,11 +294,11 @@ export function Overview({ onImport }: { onImport: () => void }) {
               <div className="flex gap-8 pb-1">
                 <div role="group" aria-label="Income">
                   <div className="text-xs text-sheet-muted">Income</div>
-                  <div className={`num mt-1 text-[22px] leading-none font-medium tracking-[-.02em] ${income > 0 ? "text-income" : "text-sheet-muted"}`}>{formatCents(income)}</div>
+                  <div className={`num mt-1 whitespace-nowrap text-[22px] leading-none font-medium tracking-[-.02em] ${income > 0 ? "text-income" : "text-sheet-muted"}`}>{formatCents(income)}</div>
                 </div>
                 <div role="group" aria-label="Net">
                   <div className="text-xs text-sheet-muted">Net</div>
-                  <div className="num mt-1 text-[22px] leading-none font-medium tracking-[-.02em]" style={{ color: net! >= 0 ? "var(--under)" : "var(--over)" }}>
+                  <div className="num mt-1 whitespace-nowrap text-[22px] leading-none font-medium tracking-[-.02em]" style={{ color: net! >= 0 ? "var(--under)" : "var(--over)" }}>
                     {net! >= 0 ? "+" : "−"}
                     {formatCents(Math.abs(net!))}
                   </div>
@@ -344,7 +344,7 @@ export function Overview({ onImport }: { onImport: () => void }) {
 
         <SplitWith people={people} month={view.month} />
 
-        <div className="relative mt-[22px] grid grid-cols-[1fr_1.05fr] gap-7 border-t border-line pt-[18px]">
+        <div className="relative mt-[22px] grid grid-cols-[1fr_1.05fr] gap-7 border-t border-line pt-[18px] @max-[640px]:grid-cols-1">
           <section className="min-w-0">
             <h2 className="mb-2 flex justify-between text-sm font-bold text-sheet-ink">
               By category
