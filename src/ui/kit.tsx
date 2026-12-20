@@ -5,7 +5,7 @@ import { MoreHorizontal } from "lucide-react";
 /** Page title row; the empty space drags the window. */
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div data-tauri-drag-region className="flex shrink-0 items-center gap-3 px-8 pt-6 pb-2">
+    <div data-tauri-drag-region className="flex shrink-0 flex-wrap items-center gap-3 px-8 pt-6 pb-2 @max-[560px]:px-5 @max-[560px]:pt-3">
       <h1 className="mr-auto text-[26px] font-bold tracking-[-.02em] text-sheet-hi">{title}</h1>
       {children}
     </div>

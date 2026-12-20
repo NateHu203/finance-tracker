@@ -37,32 +37,39 @@ export function Statements({ onImport }: { onImport: () => void }) {
       <PageHeader title="Statements">
         <button onClick={onImport} className={primaryButton}>Import statement</button>
       </PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 @max-[560px]:px-5">
         <p className="mt-1 text-[13px] text-sheet-muted">Every statement you've imported. Each transaction remembers which file and line it came from.</p>
         <table className={`${table} mt-5`}>
           <thead>
             <tr>
               <th scope="col">File</th>
-              <th scope="col">Account</th>
-              <th scope="col">Period</th>
-              <th scope="col" className="!text-right">Transactions</th>
-              <th scope="col" className="!text-right">Imported</th>
+              <th scope="col" className="@max-[560px]:hidden">Account</th>
+              <th scope="col" className="@max-[560px]:hidden">Period</th>
+              <th scope="col" className="!text-right whitespace-nowrap @max-[560px]:hidden">Transactions</th>
+              <th scope="col" className="!text-right @max-[720px]:hidden">Imported</th>
               <th scope="col" className="w-10"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {rows?.map((s) => (
               <tr key={s.id} onClick={() => navigate(`/transactions?statement=${s.id}`)} className="cursor-pointer transition-colors duration-150 hover:bg-black/[.03]">
-                <th scope="row" className="max-w-[260px] truncate">{s.fileName}</th>
-                <td className="text-sheet-muted">
+                <th scope="row" className="max-w-[260px] @max-[560px]:max-w-none">
+                  <span className="block truncate">{s.fileName}</span>
+                  {/* Narrow: the hidden columns, on one line under the name. */}
+                  <span className="mt-0.5 hidden items-center gap-1.5 truncate text-xs font-normal text-sheet-muted @max-[560px]:flex">
+                    <CardIcon color={s.accountColor} />
+                    <span className="truncate">{s.accountName} · {period(s, today)} · {s.txnCount} txns</span>
+                  </span>
+                </th>
+                <td className="text-sheet-muted @max-[560px]:hidden">
                   <span className="inline-flex items-center gap-2">
                     <CardIcon color={s.accountColor} />
                     {s.accountName}
                   </span>
                 </td>
-                <td className="text-sheet-muted">{period(s, today)}</td>
-                <td className="num text-right">{s.txnCount}</td>
-                <td className="text-right text-sheet-muted">{short(s.importedAt)}</td>
+                <td className="text-sheet-muted @max-[560px]:hidden">{period(s, today)}</td>
+                <td className="num text-right @max-[560px]:hidden">{s.txnCount}</td>
+                <td className="text-right whitespace-nowrap text-sheet-muted @max-[720px]:hidden">{short(s.importedAt)}</td>
                 <td className="text-right" onClick={(e) => e.stopPropagation()}>
                   <RowMenu label={`Actions for ${s.fileName}`} open={menu === s.id} onOpen={() => setMenu(s.id)} onClose={() => setMenu(null)}>
                     <button role="menuitem" onClick={() => navigate(`/transactions?statement=${s.id}`)}>View {s.txnCount} transactions</button>

@@ -48,8 +48,8 @@ describe("Statements", () => {
     const confirm = screen.getByRole("alertdialog");
     expect(confirm).toHaveTextContent("Remove 2 transactions that came only from this file?");
     await userEvent.click(within(confirm).getByRole("button", { name: "Undo import" }));
-    await screen.findByRole("rowheader", { name: "statement_2026-12.pdf" });
-    expect(screen.queryByRole("rowheader", { name: "statement_2026-11.pdf" })).toBeNull();
+    await screen.findByRole("rowheader", { name: /^statement_2026-12\.pdf/ });
+    expect(screen.queryByRole("rowheader", { name: /^statement_2026-11\.pdf/ })).toBeNull();
     expect((await db.all<{ raw_desc: string }>("SELECT raw_desc FROM txns ORDER BY id")).map((r) => r.raw_desc)).toEqual(["PAYMENT THANK YOU", "UBER *TRIP"]);
   });
 });
