@@ -1,3 +1,4 @@
+import { More } from "./ui/pages/More";
 import { Accounts } from "./ui/pages/Accounts";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { HashRouter, MemoryRouter, Navigate, Route, Routes } from "react-router-dom";
@@ -37,6 +38,7 @@ function Screens() {
         <Route path="/rules" element={<Rules />} />
         <Route path="/statements" element={<Statements onImport={choose} />} />
         <Route path="/accounts" element={<Accounts />} />
+        <Route path="/more" element={<More onImport={choose} />} />
         <Route path="/welcome" element={<FirstLaunch onChooseFile={choose} />} />
         <Route path="*" element={<Navigate to="/overview" replace />} />
       </Routes>

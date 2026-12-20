@@ -63,3 +63,33 @@ describe("icon rail at half width", () => {
     expect(screen.getByRole("button", { name: "Import a statement (PDF or CSV)" })).toBeInTheDocument();
   });
 });
+
+describe("tab bar at phone width", () => {
+  let restore: () => void;
+  beforeEach(() => (restore = stubViewport(390)));
+  afterEach(() => restore());
+
+  it("replaces the sidebar with four tabs", async () => {
+    await setup("/transactions");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Transactions", "Accounts", "More"]);
+    expect(within(nav).getByRole("link", { name: "Transactions" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  });
+
+  it.each(["/categories", "/rules", "/statements", "/more"])("%s sits under More", async (path) => {
+    await setup(path);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "More" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("More lists the other pages and import", async () => {
+    await setup("/more");
+    expect(await screen.findByRole("heading", { name: "More" })).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Pages" });
+    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual(["Categories", "Rules", "Statements"]);
+    expect(screen.getByRole("button", { name: "Import statement" })).toBeInTheDocument();
+    await userEvent.click(within(list).getByRole("link", { name: "Rules" }));
+    expect(await screen.findByRole("heading", { name: "Rules" })).toBeInTheDocument();
+  });
+});

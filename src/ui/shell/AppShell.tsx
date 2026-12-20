@@ -1,6 +1,6 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { CreditCard, FileText, FileUp, LayoutGrid, List, ListFilter, Plus, Shapes, type LucideIcon } from "lucide-react";
+import { CreditCard, Ellipsis, FileText, FileUp, LayoutGrid, List, ListFilter, Plus, Shapes, type LucideIcon } from "lucide-react";
 import { useShell } from "./useShell";
 import type { CardColor } from "@/core/types";
 import { CARD_FACES } from "../cardColors";
@@ -17,6 +17,36 @@ const NAV: Array<{ to: string; label: string; icon: LucideIcon; count?: boolean 
   { to: "/statements", label: "Statements", icon: FileText },
   { to: "/accounts", label: "Accounts", icon: CreditCard },
 ];
+
+const TABS: Array<{ to: string; label: string; icon: LucideIcon; also?: string[] }> = [
+  { to: "/overview", label: "Overview", icon: LayoutGrid },
+  { to: "/transactions", label: "Transactions", icon: List },
+  { to: "/accounts", label: "Accounts", icon: CreditCard },
+  { to: "/more", label: "More", icon: Ellipsis, also: ["/categories", "/rules", "/statements"] },
+];
+
+/** The phone-width navigation: four tabs along the bottom, as on an iPhone. */
+function TabBar() {
+  const { pathname } = useLocation();
+  return (
+    <nav aria-label="Main" className="flex h-[58px] shrink-0 items-stretch justify-around border-t border-line bg-white/95 pb-1">
+      {TABS.map(({ to, label, icon: Icon, also }) => {
+        const on = pathname === to || !!also?.includes(pathname);
+        return (
+          <Link
+            key={to}
+            to={to}
+            aria-current={on ? "page" : undefined}
+            className={`flex min-w-16 flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors duration-200 ${on ? "text-[#3B5BDB]" : "text-sheet-muted hover:text-sheet-ink"}`}
+          >
+            <Icon size={19} strokeWidth={on ? 2 : 1.75} aria-hidden />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 /** The small glossy card that stands for an account. */
 export function CardIcon({ color, className = "" }: { color: CardColor; className?: string }) {
@@ -48,7 +78,9 @@ export function AppShell({ children, onFiles, onChooseFile }: {
   const loc = useLocation();
   const accountParam = new URLSearchParams(loc.search).get("account");
   /** Half width: the sidebar shrinks to icons, names move to tooltips. */
-  const rail = useShell() === "rail";
+  const shell = useShell();
+  const rail = shell === "rail";
+  const phone = shell === "phone";
 
   useEffect(() => {
     let off: (() => void) | undefined;
@@ -82,6 +114,7 @@ export function AppShell({ children, onFiles, onChooseFile }: {
         }}
       />
 
+      {!phone && (
       <aside className={`relative z-10 flex shrink-0 flex-col pb-3.5 ${rail ? "w-[60px] px-2" : "w-[214px] px-2.5"}`}>
         <div data-tauri-drag-region className="h-[52px] shrink-0" />
         <nav aria-label="Main" className="flex flex-col gap-px">
@@ -151,12 +184,24 @@ export function AppShell({ children, onFiles, onChooseFile }: {
           <FileUp size={18} strokeWidth={1.75} aria-hidden />
         </button>
       </aside>
+      )}
 
       <main
-        className="@container relative z-10 my-2 mr-2 rounded-[10px] flex min-w-0 flex-1 flex-col overflow-hidden text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.12),0_1px_2px_rgba(0,0,0,.04),0_14px_34px_-14px_rgba(0,0,0,.18)]"
+        className={`@container relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden text-sheet-ink ${
+          phone ? "" : "my-2 mr-2 rounded-[10px] shadow-[0_0_0_.5px_rgba(0,0,0,.12),0_1px_2px_rgba(0,0,0,.04),0_14px_34px_-14px_rgba(0,0,0,.18)]"
+        }`}
         style={{ background: "var(--sheet)" }}
       >
-        {children}
+        {phone ? (
+          <>
+            {/* Room for the window's traffic lights, and something to drag the window by. */}
+            <div data-tauri-drag-region className="h-7 shrink-0" />
+            <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
+            <TabBar />
+          </>
+        ) : (
+          children
+        )}
       </main>
 
       {dragging && (
