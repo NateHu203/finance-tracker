@@ -1,10 +1,22 @@
-export type AccountKind = "credit_card" | "checking";
+export type AccountKind = "credit_card" | "checking" | "savings";
+export type StatementSource = "boa_deposit" | "boa_card" | "robinhood_card";
+export type CardColor = "gold" | "red" | "navy" | "green" | "violet" | "teal" | "graphite" | "slate";
 export type TxnKind = "charge" | "refund" | "payment" | "transfer" | "income";
 export type CategorySource = "rule" | "manual" | "none";
 export type RuleSource = "builtin" | "user";
-export type AccountName = "Robinhood Gold" | "BoA Checking";
-
-export interface Account { id: number; name: AccountName; kind: AccountKind }
+export interface Account {
+  id: number;
+  name: string;
+  kind: AccountKind;
+  /** Which statements this account takes. */
+  source: StatementSource;
+  color: CardColor;
+  /** Hidden from the sidebar only; its transactions still count everywhere. */
+  hidden: boolean;
+  sort: number;
+  /** Last 4 digits the account's statements print; a replaced card adds another. */
+  last4s: string[];
+}
 export interface Category { id: number; name: string; sort: number }
 
 export interface Rule {
@@ -59,8 +71,16 @@ export interface ParsedTxn {
   ordinal: number;
 }
 
+/** What a statement says about the account it belongs to. */
+export interface StatementAccount {
+  source: StatementSource;
+  /** null when the file prints no account number (the CSVs). */
+  last4: string | null;
+  kind: AccountKind;
+}
+
 export interface ParsedStatement {
-  accountName: AccountName;
+  account: StatementAccount;
   periodStart: string;
   periodEnd: string;
   txns: ParsedTxn[];

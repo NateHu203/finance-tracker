@@ -1,14 +1,16 @@
 import { migrate } from "./db";
+import schema from "./schema.sql?raw";
 import { openTestDb } from "./sqliteTest";
 
 describe("migrate", () => {
-  it("seeds two accounts and six categories in order", async () => {
+  it("a fresh database seeds the three accounts with source and color, and six categories in order", async () => {
     const db = openTestDb();
     await migrate(db);
-    const accounts = await db.all<{ name: string; kind: string }>("SELECT name, kind FROM accounts ORDER BY id");
+    const accounts = await db.all("SELECT id, name, kind, source, color, hidden FROM accounts ORDER BY id");
     expect(accounts).toEqual([
-      { name: "Robinhood Gold", kind: "credit_card" },
-      { name: "BoA Checking", kind: "checking" },
+      { id: 1, name: "Robinhood Gold", kind: "credit_card", source: "robinhood_card", color: "gold", hidden: 0 },
+      { id: 2, name: "BoA Checking", kind: "checking", source: "boa_deposit", color: "red", hidden: 0 },
+      { id: 3, name: "BoA Credit Card", kind: "credit_card", source: "boa_card", color: "navy", hidden: 0 },
     ]);
     const cats = await db.all<{ name: string }>("SELECT name FROM categories ORDER BY sort");
     expect(cats.map((c) => c.name)).toEqual(["Dining", "Shopping", "Transport", "Household", "Other", "Subscriptions"]);
@@ -42,6 +44,39 @@ describe("migrate", () => {
     const [{ n }] = await db.all<{ n: number }>("SELECT count(*) n FROM categories");
     const [{ a }] = await db.all<{ a: number }>("SELECT count(*) a FROM accounts");
     expect(n).toBe(6);
+    expect(a).toBe(3);
+  });
+
+  it("an old database is rebuilt in place", async () => {
+    const db = openTestDb();
+    await db.exec("CREATE TABLE accounts (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, kind TEXT NOT NULL CHECK (kind IN ('credit_card','checking')))");
+    await db.exec("INSERT INTO accounts(id, name, kind) VALUES (1, 'Robinhood Gold', 'credit_card'), (2, 'BoA Checking', 'checking'), (3, 'BoA Credit Card', 'credit_card')");
+    for (const stmt of schema.split(";").map((s) => s.trim()).filter(Boolean)) await db.exec(stmt);
+    await db.exec("INSERT INTO people(id, name, created_at) VALUES (1, 'Alex R', 'x')");
+    await db.exec("INSERT INTO statements(id,account_id,file_name,sha256,stored_path,period_start,period_end,imported_at) VALUES (1,2,'a.pdf','abc','/x','2026-11-01','2026-11-30','x')");
+    await db.exec("INSERT INTO txns(id,account_id,txn_date,amount_cents,raw_desc,merchant,desc_key,kind,created_at,split_ways,person_id) VALUES (1,2,'2026-11-03',1840,'X','X','X','charge','x',2,1)");
+    await db.exec("INSERT INTO txn_sources(txn_id,statement_id,ordinal) VALUES (1,1,0)");
+    await migrate(db);
+    await migrate(db);
+    expect(await db.all("SELECT id, name, source, color FROM accounts ORDER BY id")).toEqual([
+      { id: 1, name: "Robinhood Gold", source: "robinhood_card", color: "gold" },
+      { id: 2, name: "BoA Checking", source: "boa_deposit", color: "red" },
+      { id: 3, name: "BoA Credit Card", source: "boa_card", color: "navy" },
+    ]);
+    const counts = await db.all("SELECT (SELECT count(*) FROM txns) t, (SELECT count(*) FROM statements) s, (SELECT count(*) FROM txn_sources) ts, (SELECT count(*) FROM people) p");
+    expect(counts).toEqual([{ t: 1, s: 1, ts: 1, p: 1 }]);
+    expect(await db.all("PRAGMA foreign_key_check")).toEqual([]);
+    expect(await db.all("PRAGMA foreign_keys")).toEqual([{ foreign_keys: 1 }]);
+    await db.exec("INSERT INTO accounts(name, kind, source, color, sort) VALUES ('Savings', 'savings', 'boa_deposit', 'green', 40)");
+    await expect(db.exec("DELETE FROM accounts WHERE id = 2")).rejects.toThrow(/FOREIGN KEY/);
+  });
+
+  it("a deleted account is not re-seeded", async () => {
+    const db = openTestDb();
+    await migrate(db);
+    await db.exec("DELETE FROM accounts WHERE id = 3");
+    await migrate(db);
+    const [{ a }] = await db.all<{ a: number }>("SELECT count(*) a FROM accounts");
     expect(a).toBe(2);
   });
 

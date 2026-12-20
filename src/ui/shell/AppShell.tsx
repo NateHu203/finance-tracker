@@ -1,7 +1,8 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { FileUp } from "lucide-react";
-import type { AccountName } from "@/core/types";
+import { FileUp, Plus } from "lucide-react";
+import type { CardColor } from "@/core/types";
+import { CARD_FACES } from "../cardColors";
 import { countTxns, listAccounts } from "@/db/repo";
 import { useQuery } from "../data";
 import { UpdateNotice } from "./UpdateNotice";
@@ -13,20 +14,16 @@ const NAV = [
   { to: "/categories", label: "Categories" },
   { to: "/rules", label: "Rules" },
   { to: "/statements", label: "Statements" },
+  { to: "/accounts", label: "Accounts" },
 ];
 
-const CARD_FACE: Record<AccountName, string> = {
-  "Robinhood Gold": "linear-gradient(135deg,#E9D28A,#B8913A 55%,#E7CF86)",
-  "BoA Checking": "linear-gradient(135deg,#E0263E,#9E0F22)",
-};
-
 /** The small glossy card that stands for an account. */
-export function CardIcon({ name, className = "" }: { name: AccountName; className?: string }) {
+export function CardIcon({ color, className = "" }: { color: CardColor; className?: string }) {
   return (
     <i
       aria-hidden
       className={`relative inline-block h-[13px] w-5 shrink-0 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,.2)] ${className}`}
-      style={{ background: CARD_FACE[name] }}
+      style={{ background: CARD_FACES[color].bg }}
     >
       <span className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,.55)_45%,transparent_60%)]" />
     </i>
@@ -103,9 +100,19 @@ export function AppShell({ children, onFiles, onChooseFile }: {
           ))}
         </nav>
 
-        <div className="px-2.5 pt-[18px] pb-1.5 text-[11px] font-medium text-faint">Accounts</div>
+        <div className="flex items-center justify-between px-2.5 pt-[18px] pb-1.5 text-[11px] font-medium text-faint">
+          Accounts
+          <Link
+            to="/accounts?new=1"
+            aria-label="Add account"
+            title="Add account"
+            className="grid size-[18px] place-items-center rounded-[5px] text-ink-muted transition-colors duration-200 hover:bg-black/[.06] hover:text-ink"
+          >
+            <Plus size={12} strokeWidth={2} aria-hidden />
+          </Link>
+        </div>
         <div className="flex flex-col gap-px">
-          {accounts?.map((a) => (
+          {accounts?.filter((a) => !a.hidden).map((a) => (
             <Link
               key={a.id}
               to={`/transactions?account=${a.id}`}
@@ -113,7 +120,7 @@ export function AppShell({ children, onFiles, onChooseFile }: {
                 loc.pathname === "/transactions" && accountParam === String(a.id) ? "bg-white/60" : ""
               }`}
             >
-              <CardIcon name={a.name} />
+              <CardIcon color={a.color} />
               {a.name}
             </Link>
           ))}

@@ -11,15 +11,17 @@ let ord = 0;
 const t = (txnDate: string, amountCents: number, rawDesc: string): ParsedTxn => ({
   txnDate, amountCents, rawDesc, page: 1, line: ord + 1, ordinal: ord++,
 });
+const ROBINHOOD = { source: "robinhood_card", last4: null, kind: "credit_card" } as const;
 const card = (txns: ParsedTxn[]): ParsedStatement => ({
-  accountName: "Robinhood Gold", periodStart: "2026-11-01", periodEnd: "2026-11-30", txns,
+  account: ROBINHOOD, periodStart: "2026-11-01", periodEnd: "2026-11-30", txns,
 });
 let nextId = 100;
-const existingFrom = (txns: ParsedTxn[], accountName: ExistingTxn["accountName"] = "Robinhood Gold"): ExistingTxn[] =>
-  txns.map((x) => ({ id: nextId++, accountName, txnDate: x.txnDate, amountCents: x.amountCents, descKey: descriptionKey(x.rawDesc), rawDesc: x.rawDesc }));
+const existingFrom = (txns: ParsedTxn[], accountId = 1): ExistingTxn[] =>
+  txns.map((x) => ({ id: nextId++, accountId, txnDate: x.txnDate, amountCents: x.amountCents, descKey: descriptionKey(x.rawDesc), rawDesc: x.rawDesc }));
 
+/** Account 1 takes the card statements, 2 the checking ones, as in a fresh database. */
 const preview = (parsed: ParsedStatement, existing: ExistingTxn[] = [], existingShas = new Set<string>(), sha256 = "s1") =>
-  buildPreview({ parsed, sha256, existingShas, existing, rules });
+  buildPreview({ parsed, account: { id: parsed.account.kind === "credit_card" ? 1 : 2, kind: parsed.account.kind }, sha256, existingShas, existing, rules });
 
 describe("buildPreview", () => {
   it("the same charge dated a day apart in the CSV and the PDF is a duplicate", () => {
@@ -117,8 +119,20 @@ describe("buildPreview", () => {
   });
 
   it("another account never matches", () => {
-    const p = preview(card([t("2026-11-02", 650, "BLUE BOTTLE")]), existingFrom([t("2026-11-02", 650, "BLUE BOTTLE")], "BoA Checking"));
+    const p = preview(card([t("2026-11-02", 650, "BLUE BOTTLE")]), existingFrom([t("2026-11-02", 650, "BLUE BOTTLE")], 2));
     expect(p.newTxns).toHaveLength(1);
+  });
+
+  it("two accounts of the same kind keep their rows apart", () => {
+    const other = existingFrom([t("2026-11-02", 650, "BLUE BOTTLE")], 7);
+    const p = buildPreview({ parsed: card([t("2026-11-02", 650, "BLUE BOTTLE")]), account: { id: 1, kind: "credit_card" }, sha256: "s", existingShas: new Set(), existing: other, rules });
+    expect(p.newTxns).toHaveLength(1);
+    expect(p.duplicates).toHaveLength(0);
+  });
+
+  it("savings charges with no rule default to Other, like checking", () => {
+    const p = buildPreview({ parsed: card([t("2026-11-09", 1500, "SOMEWHERE NEW")]), account: { id: 4, kind: "savings" }, sha256: "s", existingShas: new Set(), existing: [], rules });
+    expect(p.newTxns[0]).toMatchObject({ categoryName: "Other", kind: "charge" });
   });
 
   it("a statement with only a card payment adds nothing to spending", () => {
@@ -144,7 +158,7 @@ describe("buildPreview", () => {
 
   it("checking charges with no rule default to Other; deposits are excluded income", () => {
     const boa: ParsedStatement = {
-      accountName: "BoA Checking", periodStart: "2026-11-01", periodEnd: "2026-11-30",
+      account: { source: "boa_deposit", last4: null, kind: "checking" }, periodStart: "2026-11-01", periodEnd: "2026-11-30",
       txns: [t("2026-11-09", 15000, "Zelle payment to ALEX R"), t("2026-11-03", -250000, "ACME PAYROLL")],
     };
     const p = preview(boa);

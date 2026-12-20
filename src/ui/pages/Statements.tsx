@@ -56,7 +56,7 @@ export function Statements({ onImport }: { onImport: () => void }) {
                 <th scope="row" className="max-w-[260px] truncate">{s.fileName}</th>
                 <td className="text-sheet-muted">
                   <span className="inline-flex items-center gap-2">
-                    <CardIcon name={s.accountName} />
+                    <CardIcon color={s.accountColor} />
                     {s.accountName}
                   </span>
                 </td>

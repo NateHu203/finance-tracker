@@ -9,7 +9,7 @@ export function FirstLaunch({ onChooseFile }: { onChooseFile: () => void }) {
         <div className="max-w-[380px] text-center">
           <FileUp size={28} strokeWidth={1.5} aria-hidden className="mx-auto text-sheet-muted" />
           <h1 className="mt-4 text-2xl font-bold tracking-[-.015em] text-sheet-hi">Drop your first statement here</h1>
-          <p className="mt-2 text-sm text-sheet-muted">A Robinhood Gold card statement (PDF or CSV) or a Bank of America checking CSV.</p>
+          <p className="mt-2 text-sm text-sheet-muted">A Robinhood Gold card statement (PDF or CSV), or a Bank of America checking or credit card statement.</p>
           <button
             onClick={onChooseFile}
             className="mt-6 rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97]"

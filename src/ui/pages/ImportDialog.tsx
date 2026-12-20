@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, X } from "lucide-react";
-import { accountKind, buildPreview, type ImportPreview } from "@/core/dedupe";
+import { ChevronDown, Plus, X } from "lucide-react";
+import { isDeposit, matchAccount } from "@/core/accounts";
+import { buildPreview, type ImportPreview } from "@/core/dedupe";
 import { formatCents } from "@/core/money";
 import { detectAndParse, UnsupportedFileError } from "@/core/parsers/detect";
-import type { ParsedStatement } from "@/core/types";
+import type { Account, ParsedStatement, StatementSource } from "@/core/types";
+import { AccountDialog, KIND_LABEL } from "./AccountDialog";
 import { commitImport } from "@/db/importer";
-import { existingShas, existingTxns, listCategories, loadRules } from "@/db/repo";
+import { existingShas, existingTxns, listAccounts, listCategories, loadRules } from "@/db/repo";
 import { useData, useQuery } from "../data";
 import { sha256, storeStatementFile, type DroppedFile } from "../platform";
 import { CardIcon } from "../shell/AppShell";
@@ -26,7 +28,11 @@ function statementMonth(p: ParsedStatement): string {
 type Step =
   | { kind: "reading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; sha: string; parsed: ParsedStatement; preview: ImportPreview };
+  | { kind: "ask"; sha: string; parsed: ParsedStatement; candidates: Account[]; last4: string | null }
+  | { kind: "ready"; sha: string; parsed: ParsedStatement; preview: ImportPreview; account: Account; addLast4: string | null };
+
+const BANK: Record<StatementSource, string> = { boa_deposit: "Bank of America", boa_card: "Bank of America", robinhood_card: "Robinhood" };
+const SHORT_BANK: Record<StatementSource, string> = { boa_deposit: "BoA", boa_card: "BoA", robinhood_card: "Robinhood" };
 
 export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose: () => void }) {
   const { db, changed } = useData();
@@ -38,7 +44,22 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
   const [same, setSame] = useState<Record<number, "new" | number>>({});
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState<number | "new" | null>(null);
+  const [adding, setAdding] = useState(false);
+  const accounts = useQuery(listAccounts, []) ?? [];
   const file = files[index];
+
+  /** The preview for a statement once its account is known. */
+  const prepare = async (sha: string, parsed: ParsedStatement, account: Account, addLast4: string | null): Promise<Step> => {
+    const preview = buildPreview({ parsed, account, sha256: sha, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
+    return { kind: "ready", sha, parsed, preview, account, addLast4 };
+  };
+  const choose = async (id: number) => {
+    if (step.kind !== "ask") return;
+    const account = (await listAccounts(db)).find((a) => a.id === id)!;
+    const add = step.last4 && !account.last4s.includes(step.last4) ? step.last4 : null;
+    setStep(await prepare(step.sha, step.parsed, account, add));
+  };
 
   useEffect(() => {
     let live = true;
@@ -46,13 +67,17 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
     setChoices({});
     setSame({});
     setShowAll(false);
+    setPick(null);
+    setAdding(false);
     (async () => {
       const sha = await sha256(file.bytes);
       const [prior] = await db.all<{ imported_at: string }>("SELECT imported_at FROM statements WHERE sha256 = ?", [sha]);
       if (prior) return { kind: "error", message: `This file was already imported on ${shortDate(prior.imported_at)}.` } as Step;
       const parsed = await detectAndParse(file.name, file.bytes);
-      const preview = buildPreview({ parsed, sha256: sha, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
-      return { kind: "ready", sha, parsed, preview } as Step;
+      const accounts = await listAccounts(db);
+      const match = matchAccount(parsed.account, accounts);
+      if ("ask" in match) return { kind: "ask", sha, parsed, ...match.ask } as Step;
+      return prepare(sha, parsed, accounts.find((a) => a.id === match.accountId)!, match.addLast4);
     })().then(
       (s) => live && setStep(s),
       (e) => live && setStep({ kind: "error", message: e instanceof UnsupportedFileError ? e.message : `Couldn't read ${file.name}: ${String(e?.message ?? e)}` }),
@@ -72,6 +97,8 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
       const { statementId } = await commitImport(db, {
         preview: step.preview,
         parsed: step.parsed,
+        accountId: step.account.id,
+        addLast4: step.addLast4,
         file: { name: file.name, sha256: step.sha, storedPath },
         merchantChoices: withChoices ? Object.fromEntries(Object.entries(choices).filter(([, c]) => c)) : {},
         uncertainChoices: same,
@@ -92,7 +119,9 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
   const linksOnly = !!ready && importCount === 0 && (ready.preview.duplicates.length > 0 || ready.preview.uncertain.length > 0);
   const merchants = ready?.preview.newMerchants ?? [];
   const shown = showAll ? merchants : merchants.slice(0, SHOWN_MERCHANTS);
-  const isCard = ready && accountKind(ready.parsed.accountName) === "credit_card";
+  const isCard = ready && !isDeposit(ready.account.kind);
+  const ask = step.kind === "ask" ? step : null;
+  const empty = !!ready && ready.parsed.txns.length === 0;
 
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-black/20 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -105,11 +134,11 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 id="import-title" className="text-xl font-bold tracking-[-.01em] text-sheet-hi">
-              {ready ? `Import ${statementMonth(ready.parsed)} statement` : step.kind === "error" ? "Can't import this file" : "Reading statement…"}
+              {ready ? `Import ${statementMonth(ready.parsed)} statement` : ask ? `Import ${statementMonth(ask.parsed)} statement` : step.kind === "error" ? "Can't import this file" : "Reading statement…"}
             </h1>
             <p className="mt-1.5 flex items-center gap-2 truncate text-[13px] text-sheet-muted">
-              {ready && <CardIcon name={ready.parsed.accountName} />}
-              {ready ? `${ready.parsed.accountName} · ` : ""}
+              {ready && <CardIcon color={ready.account.color} />}
+              {ready ? `${ready.account.name} · ` : ""}
               {file.name}
               {files.length > 1 && <span className="text-sheet-faint">· file {index + 1} of {files.length}</span>}
             </p>
@@ -130,8 +159,51 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
           </>
         )}
 
+        {ask && (
+          <>
+            <p className="mt-5 text-sheet-ink">
+              {ask.last4
+                ? `This ${BANK[ask.parsed.account.source]} statement is for an account ending in ${ask.last4}, which none of your accounts uses yet.`
+                : `Which account is this ${BANK[ask.parsed.account.source]} statement for?`}
+            </p>
+            <div role="radiogroup" aria-label="Account" className="mt-4 flex flex-col gap-1.5">
+              {[...ask.candidates.map((a) => ({ id: a.id as number | "new", a })), { id: "new" as const, a: null }].map(({ id, a }) => (
+                <button
+                  key={id}
+                  role="radio"
+                  aria-checked={pick === id}
+                  onClick={() => setPick(id)}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left shadow-[inset_0_0_0_1px_var(--line)] transition-colors duration-150 ${pick === id ? "shadow-[inset_0_0_0_1.5px_#3B5BDB]" : "hover:bg-black/[.025]"}`}
+                >
+                  {a ? <CardIcon color={a.color} /> : <Plus size={14} strokeWidth={2} aria-hidden className="mx-[3px] text-sheet-muted" />}
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{a ? a.name : ask.last4 ? `New account ending in ${ask.last4}…` : "New account…"}</span>
+                    {a && (
+                      <span className="block text-xs text-sheet-muted">
+                        {KIND_LABEL[a.kind]}
+                        {a.last4s.length > 0 && ` ••${a.last4s.join(", ••")}`}
+                        {ask.last4 && !a.last4s.includes(ask.last4) && <span className="text-[#3B5BDB]"> · Add {ask.last4} to this account</span>}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button
+                disabled={pick === null}
+                onClick={() => (pick === "new" ? setAdding(true) : pick !== null && void choose(pick))}
+                className="rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97] disabled:opacity-50"
+              >
+                Continue
+              </button>
+            </div>
+          </>
+        )}
+
         {ready && (
           <>
+            {empty && <p className="mt-5 text-[13px] text-sheet-muted">No transactions in this statement.</p>}
             <div className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-line">
               {[
                 [importCount, "New transactions", true],
@@ -213,16 +285,33 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
                 </button>
               )}
               <button
-                disabled={busy || (importCount === 0 && !linksOnly)}
+                disabled={busy || (importCount === 0 && !linksOnly && !empty)}
                 onClick={() => run(true)}
                 className="rounded-md bg-[#1B1C1F] px-4 py-2 text-[13px] font-bold text-sheet transition-transform duration-200 active:scale-[.97] disabled:opacity-50"
               >
-                {importCount > 0 ? `Import ${importCount}` : linksOnly ? "Add as another source" : "Nothing new to import"}
+                {importCount > 0 ? `Import ${importCount}` : linksOnly ? "Add as another source" : empty ? "Import statement" : "Nothing new to import"}
               </button>
             </div>
           </>
         )}
       </section>
+      {adding && ask && (
+        <AccountDialog
+          draft={{
+            name: [SHORT_BANK[ask.parsed.account.source], KIND_LABEL[ask.parsed.account.kind], ask.last4].filter(Boolean).join(" "),
+            kind: ask.parsed.account.kind,
+            source: ask.parsed.account.source,
+            last4s: ask.last4 ? [ask.last4] : [],
+          }}
+          lockSource
+          usedColors={accounts.map((a) => a.color)}
+          onClose={() => setAdding(false)}
+          onSaved={(id) => {
+            setAdding(false);
+            void choose(id);
+          }}
+        />
+      )}
     </div>
   );
 }

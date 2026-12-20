@@ -1,3 +1,4 @@
+import { Accounts } from "./ui/pages/Accounts";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { HashRouter, MemoryRouter, Navigate, Route, Routes } from "react-router-dom";
 import type { Db } from "@/db/db";
@@ -35,6 +36,7 @@ function Screens() {
         <Route path="/categories" element={<Categories />} />
         <Route path="/rules" element={<Rules />} />
         <Route path="/statements" element={<Statements onImport={choose} />} />
+        <Route path="/accounts" element={<Accounts />} />
         <Route path="/welcome" element={<FirstLaunch onChooseFile={choose} />} />
         <Route path="*" element={<Navigate to="/overview" replace />} />
       </Routes>
