@@ -137,7 +137,7 @@ export function Transactions() {
   const splitCents = splitPeople.reduce((a, p) => a + p.theirCents, 0);
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <div data-tauri-drag-region className="flex shrink-0 flex-wrap items-center gap-2 px-7 pt-5 @max-[560px]:px-4">
           <label className="relative flex min-w-[180px] flex-1 items-center">

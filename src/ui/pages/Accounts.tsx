@@ -5,6 +5,7 @@ import { accountStats, listAccounts } from "@/db/repo";
 import { CARD_FACES } from "../cardColors";
 import { useQuery } from "../data";
 import { PageHeader, primaryButton } from "../kit";
+import { useShell } from "../shell/useShell";
 import { AccountDialog, KIND_LABEL } from "./AccountDialog";
 
 /** Every account as a card face; hidden ones last and faded. Click one to edit it. */
@@ -19,15 +20,23 @@ export function Accounts() {
     if (adding) setParams((p) => (p.delete("new"), p), { replace: true });
   };
   const ordered = [...(accounts ?? [])].sort((a, b) => Number(a.hidden) - Number(b.hidden));
+  // On a phone the grid is two narrow columns, so hidden cards get a section of their own instead of a faded tail.
+  const phone = useShell() === "phone";
+  const groups: Array<{ title: string | null; list: Account[] }> = phone
+    ? [{ title: null, list: ordered.filter((a) => !a.hidden) }, { title: "Hidden", list: ordered.filter((a) => a.hidden) }].filter((g) => g.list.length > 0)
+    : [{ title: null, list: ordered }];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader title="Accounts">
         <button onClick={() => setParams({ new: "1" })} className={`${primaryButton} whitespace-nowrap`}>Add account</button>
       </PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
-        <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(170px,230px))] gap-3">
-          {ordered.map((a) => {
+      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 @max-[560px]:px-5">
+        {groups.map((g) => (
+        <section key={g.title ?? "shown"} aria-label={g.title ?? undefined}>
+        {g.title && <h2 className="mt-7 mb-1 text-sm font-bold text-sheet-muted">{g.title}</h2>}
+        <div className={`mt-4 grid gap-3 ${phone ? "grid-cols-2" : "grid-cols-[repeat(auto-fill,minmax(170px,230px))]"} ${g.title ? "!mt-2" : ""}`}>
+          {g.list.map((a) => {
             const n = stats?.get(a.id)?.txns ?? 0;
             const face = CARD_FACES[a.color];
             return (
@@ -51,6 +60,8 @@ export function Accounts() {
             );
           })}
         </div>
+        </section>
+        ))}
       </div>
       {(editing || adding) && (
         <AccountDialog
