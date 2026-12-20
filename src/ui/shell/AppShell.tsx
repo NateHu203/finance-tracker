@@ -140,7 +140,7 @@ export function AppShell({ children, onFiles, onChooseFile }: {
       </aside>
 
       <main
-        className="relative z-10 my-2 mr-2 rounded-[10px] flex min-w-0 flex-1 flex-col overflow-hidden text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.12),0_1px_2px_rgba(0,0,0,.04),0_14px_34px_-14px_rgba(0,0,0,.18)]"
+        className="@container relative z-10 my-2 mr-2 rounded-[10px] flex min-w-0 flex-1 flex-col overflow-hidden text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.12),0_1px_2px_rgba(0,0,0,.04),0_14px_34px_-14px_rgba(0,0,0,.18)]"
         style={{ background: "var(--sheet)" }}
       >
         {children}
