@@ -92,7 +92,7 @@ describe("Robinhood Gold card CSV", () => {
   describe("the newer export with Time and Cardholder columns", () => {
     it("is still recognised as Robinhood", async () => {
       const st = await detectAndParse("917612fc.csv", bytes(madeUp2026));
-      expect(st.accountName).toBe("Robinhood Gold");
+      expect(st.account).toEqual({ source: "robinhood_card", last4: null, kind: "credit_card" });
     });
 
     it("reads each value from its named column, not its position, and takes dashed dates", () => {
