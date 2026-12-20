@@ -1,5 +1,5 @@
 import type { ExistingTxn } from "@/core/dedupe";
-import type { Account, AccountKind, CardColor, Category, Rule, Statement, Txn, TxnKind } from "@/core/types";
+import type { Account, AccountKind, CardColor, Category, Rule, Statement, StatementSource, Txn, TxnKind } from "@/core/types";
 import type { Spend } from "@/core/stats";
 import type { ShareMode, SplitRow } from "@/core/split";
 import { now, type Db } from "./db";
@@ -41,6 +41,84 @@ export async function listAccounts(db: Db): Promise<Account[]> {
      FROM accounts a ORDER BY a.sort, a.id`,
   );
   return rows.map(({ numbers, ...r }) => ({ ...r, hidden: !!r.hidden, last4s: numbers ? numbers.split(",") : [] }));
+}
+
+export interface AccountInput {
+  name: string;
+  kind: AccountKind;
+  source: StatementSource;
+  color: CardColor;
+  hidden: boolean;
+  last4s: string[];
+}
+
+/** A change to an account that was refused; the message is shown to the user as is. */
+export class AccountError extends Error {}
+
+async function statementCount(db: Db, id: number): Promise<number> {
+  return (await db.all<{ n: number }>("SELECT count(*) AS n FROM statements WHERE account_id = ?", [id]))[0].n;
+}
+
+/** Every rule an add or edit must pass, checked before anything is written. */
+async function checkAccount(db: Db, a: AccountInput, id: number | null): Promise<string> {
+  const name = a.name.trim();
+  if (!name) throw new AccountError("Give the account a name.");
+  const [clash] = await db.all<{ id: number }>("SELECT id FROM accounts WHERE name = ? COLLATE NOCASE AND id IS NOT ?", [name, id]);
+  if (clash) throw new AccountError(`Another account is already called ${name}.`);
+  for (const n of a.last4s) {
+    if (!/^\d{4}$/.test(n)) throw new AccountError("Last 4 digits are four numbers, like 4821.");
+    const [other] = await db.all<{ name: string }>(
+      "SELECT a.name FROM account_numbers n JOIN accounts a ON a.id = n.account_id WHERE n.last4 = ? AND a.source = ? AND a.id IS NOT ?",
+      [n, a.source, id],
+    );
+    if (other) throw new AccountError(`${other.name} already uses ••${n} for these statements.`);
+  }
+  if (id !== null) {
+    const [was] = await db.all<{ kind: AccountKind; source: StatementSource }>("SELECT kind, source FROM accounts WHERE id = ?", [id]);
+    if ((was.kind !== a.kind || was.source !== a.source) && (await statementCount(db, id)) > 0) {
+      throw new AccountError("This account has statements, so its type and source can't change.");
+    }
+  }
+  return name;
+}
+
+async function writeNumbers(db: Db, id: number, last4s: string[]) {
+  await db.exec("DELETE FROM account_numbers WHERE account_id = ?", [id]);
+  for (const n of [...new Set(last4s)]) await db.exec("INSERT INTO account_numbers(account_id, last4) VALUES (?, ?)", [id, n]);
+}
+
+export async function createAccount(db: Db, a: AccountInput): Promise<number> {
+  const name = await checkAccount(db, a, null);
+  return db.tx(async () => {
+    const [{ next }] = await db.all<{ next: number }>("SELECT coalesce(max(sort), 0) + 10 AS next FROM accounts");
+    const { lastId } = await db.exec("INSERT INTO accounts(name, kind, source, color, hidden, sort) VALUES (?, ?, ?, ?, ?, ?)", [
+      name, a.kind, a.source, a.color, a.hidden, next,
+    ]);
+    await writeNumbers(db, lastId, a.last4s);
+    return lastId;
+  });
+}
+
+export async function updateAccount(db: Db, id: number, a: AccountInput): Promise<void> {
+  const name = await checkAccount(db, a, id);
+  await db.tx(async () => {
+    await db.exec("UPDATE accounts SET name = ?, kind = ?, source = ?, color = ?, hidden = ? WHERE id = ?", [name, a.kind, a.source, a.color, a.hidden, id]);
+    await writeNumbers(db, id, a.last4s);
+  });
+}
+
+/** Only an account with no statements can go; one with history is hidden instead. */
+export async function deleteAccount(db: Db, id: number): Promise<void> {
+  if ((await statementCount(db, id)) > 0) throw new AccountError("This account has statements. Hide it instead.");
+  await db.exec("DELETE FROM accounts WHERE id = ?", [id]);
+}
+
+export async function accountStats(db: Db): Promise<Map<number, { statements: number; txns: number }>> {
+  const rows = await db.all<{ id: number; statements: number; txns: number }>(
+    `SELECT a.id, (SELECT count(*) FROM statements s WHERE s.account_id = a.id) AS statements,
+       (SELECT count(*) FROM txns t WHERE t.account_id = a.id) AS txns FROM accounts a`,
+  );
+  return new Map(rows.map((r) => [r.id, { statements: r.statements, txns: r.txns }]));
 }
 
 export async function countTxns(db: Db): Promise<number> {
