@@ -68,7 +68,7 @@ export function Categories() {
         )}
       </PageHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8 @max-[560px]:px-5">
         {named.length > 0 && (
           <section aria-label={`${monthName(month)} spending by category`} className="mt-4">
             <ShareBar
@@ -79,8 +79,9 @@ export function Categories() {
           </section>
         )}
 
-        <div className="mt-7 grid grid-cols-[220px_1fr] gap-8">
-          <div className="flex flex-col">
+        <div className="mt-7 grid grid-cols-[220px_1fr] gap-8 @max-[640px]:mt-5 @max-[640px]:grid-cols-1 @max-[640px]:gap-5">
+          {/* Narrow: a strip of chips that scrolls sideways on its own. */}
+          <div className="flex flex-col @max-[640px]:-mx-5 @max-[640px]:flex-row @max-[640px]:gap-1.5 @max-[640px]:overflow-x-auto @max-[640px]:px-5 @max-[640px]:pb-1">
             {rows.map((r) => {
               const name = cats?.find((c) => c.id === r.categoryId)?.name ?? "";
               const on = r.categoryId === selectedId;
@@ -89,14 +90,14 @@ export function Categories() {
                   key={r.categoryId}
                   aria-pressed={on}
                   onClick={() => set("category", String(r.categoryId))}
-                  className={`flex justify-between rounded-md px-3 py-2.5 text-left text-sm transition-colors duration-150 ${on ? "bg-black/[.07] font-bold text-sheet-hi" : "text-sheet-muted hover:text-sheet-ink"}`}
+                  className={`flex justify-between rounded-md px-3 py-2.5 text-left text-sm transition-colors duration-150 @max-[640px]:shrink-0 @max-[640px]:gap-2 @max-[640px]:rounded-full @max-[640px]:py-1.5 @max-[640px]:whitespace-nowrap @max-[640px]:shadow-[inset_0_0_0_1px_var(--line)] ${on ? "bg-black/[.07] font-bold text-sheet-hi" : "text-sheet-muted hover:text-sheet-ink"}`}
                 >
                   {name}
                   <span className="num">{dollars(r.cents)}</span>
                 </button>
               );
             })}
-            <button onClick={() => open("new")} className="mt-1 flex items-center gap-1.5 rounded-md px-3 py-2.5 text-left text-sm text-sheet-muted hover:text-sheet-ink">
+            <button onClick={() => open("new")} className="mt-1 flex items-center gap-1.5 rounded-md px-3 py-2.5 text-left text-sm text-sheet-muted hover:text-sheet-ink @max-[640px]:mt-0 @max-[640px]:shrink-0 @max-[640px]:py-1.5 @max-[640px]:whitespace-nowrap">
               <Plus size={14} aria-hidden /> New category
             </button>
           </div>

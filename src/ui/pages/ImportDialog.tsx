@@ -1,3 +1,4 @@
+import { useShell } from "../shell/useShell";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, Plus, X } from "lucide-react";
@@ -122,14 +123,20 @@ export function ImportDialog({ files, onClose }: { files: DroppedFile[]; onClose
   const isCard = ready && !isDeposit(ready.account.kind);
   const ask = step.kind === "ask" ? step : null;
   const empty = !!ready && ready.parsed.txns.length === 0;
+  const sheet = useShell() === "phone";
 
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-black/20 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`absolute inset-0 z-40 grid bg-black/20 backdrop-blur-[2px] ${sheet ? "items-end" : "place-items-center"}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-title"
-        className="max-h-[86%] w-[560px] rounded-xl overflow-y-auto bg-white px-7 pt-6 pb-5 text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)] animate-[drawer-in_.25s_var(--ease)]"
+        data-sheet={sheet || undefined}
+        className={`overflow-y-auto bg-white text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)] ${
+          sheet
+            ? "max-h-[92%] w-full rounded-t-xl px-5 pt-5 pb-7 animate-[sheet-up_.3s_var(--ease)]"
+            : "max-h-[86%] w-[560px] rounded-xl px-7 pt-6 pb-5 animate-[drawer-in_.25s_var(--ease)]"
+        }`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">

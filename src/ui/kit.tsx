@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
+import { useShell } from "./shell/useShell";
 
 /** Page title row; the empty space drags the window. */
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div data-tauri-drag-region className="flex shrink-0 items-center gap-3 px-8 pt-6 pb-2">
+    <div data-tauri-drag-region className="flex shrink-0 flex-wrap items-center gap-3 px-8 pt-6 pb-2 @max-[560px]:px-5 @max-[560px]:pt-3">
       <h1 className="mr-auto text-[26px] font-bold tracking-[-.02em] text-sheet-hi">{title}</h1>
       {children}
     </div>
@@ -57,14 +58,26 @@ function Menu({ label, onClose, children }: { label: string; onClose: () => void
 /** A modal over the sheet (`wide`: a large one over the whole window). `alert` makes it an alertdialog (for destructive confirmations). */
 export function Modal({ label, alert, wide, onClose, children }: { label: string; alert?: boolean; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useDismiss(onClose);
-  const size = wide ? "flex h-[88vh] w-[min(940px,92vw)] flex-col overflow-hidden" : "w-[380px] p-6";
+  // At phone width every dialog rises from the bottom edge, full width, like an iPhone sheet.
+  const sheet = useShell() === "phone";
+  const size = sheet
+    ? `${wide ? "flex h-[92%] flex-col overflow-hidden" : "max-h-[92%] overflow-y-auto px-5 pt-5 pb-7"} w-full rounded-t-xl animate-[sheet-up_.3s_var(--ease)]`
+    : `${wide ? "flex h-[88vh] w-[min(940px,92vw)] flex-col overflow-hidden" : "w-[380px] p-6"} rounded-xl`;
   const modal = (
-    <div className={`${wide ? "fixed" : "absolute"} inset-0 z-40 grid place-items-center bg-black/20`}>
-      <div ref={ref} role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-label={label} className={`${size} rounded-xl bg-white text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)]`}>
+    <div className={`fixed inset-0 z-40 grid bg-black/20 ${sheet ? "items-end" : "place-items-center"}`}>
+      <div
+        ref={ref}
+        role={alert ? "alertdialog" : "dialog"}
+        aria-modal="true"
+        aria-label={label}
+        data-sheet={sheet || undefined}
+        className={`${size} bg-white text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)]`}
+      >
         {children}
       </div>
     </div>
   );
-  // Wide ones cover the whole window, so they escape any transformed ancestor (like the sliding detail panel).
-  return wide ? createPortal(modal, document.body) : modal;
+  // Always portaled: it covers the whole window from outside any transformed ancestor (like the sliding detail
+  // panel), and its place in the tree stays the same when the window crosses into phone width.
+  return createPortal(modal, document.body);
 }

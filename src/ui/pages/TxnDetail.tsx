@@ -93,7 +93,7 @@ export function TxnDetail({ txnId, onClose }: { txnId: number; onClose: () => vo
   const balance = owed?.owesCents ?? 0;
 
   return (
-    <aside aria-label="Transaction details" className="flex w-[340px] shrink-0 flex-col overflow-y-auto border-l border-line bg-white px-5 pt-4 pb-6 text-[13px] animate-[drawer-in_.28s_var(--ease)]">
+    <aside aria-label="Transaction details" className="flex w-[340px] shrink-0 flex-col @max-[560px]:absolute @max-[560px]:inset-0 @max-[560px]:z-30 @max-[560px]:w-full @max-[560px]:border-l-0 overflow-y-auto border-l border-line bg-white px-5 pt-4 pb-6 text-[13px] animate-[drawer-in_.28s_var(--ease)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-bold text-sheet-hi">{txn.merchant}</h2>

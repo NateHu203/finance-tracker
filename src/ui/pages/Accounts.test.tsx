@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { stubViewport } from "@/test/viewport";
 import userEvent from "@testing-library/user-event";
 import type { Db } from "@/db/db";
 import { listAccounts, spendRows, updateAccount } from "@/db/repo";
@@ -112,5 +113,54 @@ describe("Accounts page", () => {
     show(db, "/accounts");
     const cards = await screen.findAllByRole("button", { name: /••|txns/ });
     expect(cards.at(-1)).toHaveTextContent(/^Robinhood Gold.*Hidden/);
+  });
+});
+
+describe("Accounts at phone width", () => {
+  let restore: (next?: number) => void;
+  afterEach(() => restore?.());
+
+  it("hidden accounts sit under a Hidden heading", async () => {
+    restore = stubViewport(390);
+    const db = await freshDb();
+    await hide(db, 1);
+    show(db, "/accounts");
+    const heading = await screen.findByRole("heading", { name: "Hidden" });
+    const hidden = screen.getByRole("button", { name: /Robinhood Gold/ });
+    expect(heading.compareDocumentPosition(hidden) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const shown = screen.getByRole("button", { name: /BoA Checking/ });
+    expect(heading.compareDocumentPosition(shown) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it("a wide window keeps hidden cards in the one grid", async () => {
+    restore = stubViewport(1200);
+    const db = await freshDb();
+    await hide(db, 1);
+    show(db, "/accounts");
+    await screen.findByRole("button", { name: /Robinhood Gold/ });
+    expect(screen.queryByRole("heading", { name: "Hidden" })).toBeNull();
+  });
+
+  it("the account dialog is a bottom sheet", async () => {
+    restore = stubViewport(390);
+    show(await freshDb(), "/accounts?new=1");
+    expect(await screen.findByRole("dialog")).toHaveAttribute("data-sheet", "true");
+  });
+});
+
+describe("resizing the window", () => {
+  let restore: (next?: number) => void;
+  afterEach(() => restore?.());
+
+  it("an open dialog and what was typed survive a shell change", async () => {
+    restore = stubViewport(1200);
+    show(await freshDb(), "/accounts");
+    await userEvent.click(await screen.findByRole("button", { name: /Robinhood Gold/ }));
+    const name = within(screen.getByRole("dialog")).getByRole("textbox", { name: "Name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Travel card");
+    act(() => restore(800));
+    act(() => restore(390));
+    expect(within(screen.getByRole("dialog")).getByRole("textbox", { name: "Name" })).toHaveValue("Travel card");
   });
 });
