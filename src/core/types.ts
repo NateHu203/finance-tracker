@@ -71,8 +71,16 @@ export interface ParsedTxn {
   ordinal: number;
 }
 
+/** What a statement says about the account it belongs to. */
+export interface StatementAccount {
+  source: StatementSource;
+  /** null when the file prints no account number (the CSVs). */
+  last4: string | null;
+  kind: AccountKind;
+}
+
 export interface ParsedStatement {
-  accountName: AccountName;
+  account: StatementAccount;
   periodStart: string;
   periodEnd: string;
   txns: ParsedTxn[];

@@ -80,9 +80,15 @@ function card(opts: {
 }
 
 describe("BoA credit card PDF statement", () => {
+  it("reads a statement with no transactions as an empty period", async () => {
+    const st = await detectAndParse("s.pdf", card({ payments: [], purchases: [], interest: [], previous: "40.00", newBalance: "40.00" }));
+    expect(st.txns).toEqual([]);
+    expect(st.periodEnd).toBe("2026-11-11");
+  });
+
   it("is recognised as the BoA credit card, with the period printed on the statement", async () => {
     const st = await detectAndParse("eStmt_2026-11-11.pdf", card());
-    expect(st.accountName).toBe("BoA Credit Card");
+    expect(st.account).toEqual({ source: "boa_card", last4: "3333", kind: "credit_card" });
     expect(st.periodStart).toBe("2026-10-12");
     expect(st.periodEnd).toBe("2026-11-11");
   });
@@ -129,11 +135,6 @@ describe("BoA credit card PDF statement", () => {
 
   it("refuses a statement whose rows don't add up to the change in balance", async () => {
     await expect(detectAndParse("s.pdf", card({ newBalance: "25.00" }))).rejects.toThrow(/add up/i);
-  });
-
-  it("says so when the statement has no transactions", async () => {
-    const st = card({ payments: [], purchases: [], newBalance: "40.00" });
-    await expect(detectAndParse("s.pdf", st)).rejects.toThrow("This statement has no transactions.");
   });
 
   it("leaves the payment from checking out of spending and counts the purchases", async () => {

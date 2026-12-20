@@ -54,7 +54,7 @@ const fixtures = path.join(__dirname, "../../../tests/fixtures");
 describe("Robinhood Gold card PDF statement", () => {
   it("is recognised as Robinhood Gold, covering the billing cycle up to the closing date", async () => {
     const st = await detectAndParse("Credit Statement December 2026.pdf", statement());
-    expect(st.accountName).toBe("Robinhood Gold");
+    expect(st.account).toEqual({ source: "robinhood_card", last4: null, kind: "credit_card" });
     expect(st.periodStart).toBe("2026-11-05");
     expect(st.periodEnd).toBe("2026-12-04");
   });
@@ -106,7 +106,7 @@ describe("Robinhood Gold card PDF statement", () => {
   // The user's real statement is kept out of git; this only runs where it exists.
   it.runIf(existsSync(path.join(fixtures, "robinhood-sample.pdf")))("reads the real sample statement", async () => {
     const st = await detectAndParse("s.pdf", new Uint8Array(readFileSync(path.join(fixtures, "robinhood-sample.pdf"))));
-    expect(st.accountName).toBe("Robinhood Gold");
+    expect(st.account).toEqual({ source: "robinhood_card", last4: null, kind: "credit_card" });
     expect(st.txns.length).toBeGreaterThan(20);
   });
 });

@@ -1,7 +1,8 @@
 import { parseAmount } from "../money";
 import { parseStatementDate } from "../dates";
 import type { ParsedStatement, ParsedTxn } from "../types";
-import { NO_TRANSACTIONS, NOT_A_STATEMENT, UnsupportedFileError } from "./errors";
+import { lastFour } from "./accountNumber";
+import { NOT_A_STATEMENT, UnsupportedFileError } from "./errors";
 import type { PdfLine } from "./pdf";
 
 const DOESNT_ADD_UP = "The transactions on this statement don't add up to its totals, so it can't be read reliably.";
@@ -84,8 +85,8 @@ export function parseBoaCardPdf(lines: PdfLine[]): ParsedStatement {
       ordinal: txns.length,
     });
   }
-  if (refX === null) throw new UnsupportedFileError(NOT_A_STATEMENT);
+  // A quiet month may print no transactions table at all; then the balance must not have moved.
+  if (refX === null && previous !== newBalance) throw new UnsupportedFileError(NOT_A_STATEMENT);
   if (section !== 0 || previous + all !== newBalance) throw new UnsupportedFileError(DOESNT_ADD_UP);
-  if (txns.length === 0) throw new UnsupportedFileError(NO_TRANSACTIONS);
-  return { accountName: "BoA Credit Card", periodStart, periodEnd, txns };
+  return { account: { source: "boa_card", last4: lastFour(lines), kind: "credit_card" }, periodStart, periodEnd, txns };
 }

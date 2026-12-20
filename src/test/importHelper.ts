@@ -1,14 +1,17 @@
 import { buildPreview } from "@/core/dedupe";
-import type { AccountName, ParsedStatement, ParsedTxn } from "@/core/types";
+import type { ParsedStatement, ParsedTxn, StatementAccount } from "@/core/types";
 import { migrate, type Db } from "@/db/db";
 import { commitImport } from "@/db/importer";
 import { existingShas, existingTxns, loadRules } from "@/db/repo";
 import { openTestDb } from "@/db/sqliteTest";
 
 /** One statement's rows: [date, cents, statement text]. Lines count up from 14 on page 2. */
-export function statement(rows: Array<[string, number, string]>, accountName: AccountName = "Robinhood Gold"): ParsedStatement {
+export const ROBINHOOD: StatementAccount = { source: "robinhood_card", last4: null, kind: "credit_card" };
+export const BOA_CHECKING: StatementAccount = { source: "boa_deposit", last4: null, kind: "checking" };
+
+export function statement(rows: Array<[string, number, string]>, account: StatementAccount = ROBINHOOD): ParsedStatement {
   const txns: ParsedTxn[] = rows.map(([txnDate, amountCents, rawDesc], i) => ({ txnDate, amountCents, rawDesc, page: 2, line: 14 + i, ordinal: i }));
-  return { accountName, periodStart: txns[0].txnDate, periodEnd: txns[txns.length - 1].txnDate, txns };
+  return { account, periodStart: txns[0].txnDate, periodEnd: txns[txns.length - 1].txnDate, txns };
 }
 
 /** Imports through the real preview and commit, as the dialog does. */

@@ -1,7 +1,8 @@
 import { parseAmount } from "../money";
 import { parseStatementDate } from "../dates";
 import type { ParsedStatement, ParsedTxn } from "../types";
-import { NO_TRANSACTIONS, NOT_A_STATEMENT, UnsupportedFileError } from "./errors";
+import { lastFour } from "./accountNumber";
+import { NOT_A_STATEMENT, UnsupportedFileError } from "./errors";
 import type { PdfLine } from "./pdf";
 
 const DOESNT_ADD_UP = "The transactions on this statement don't add up to its totals, so it can't be read reliably.";
@@ -86,6 +87,7 @@ export function parseBoaPdf(lines: PdfLine[]): ParsedStatement {
     }
   }
   if (inTable || begin + boaCents.reduce((a, b) => a + b, 0) !== end) throw new UnsupportedFileError(DOESNT_ADD_UP);
-  if (txns.length === 0) throw new UnsupportedFileError(NO_TRANSACTIONS);
-  return { accountName: "BoA Checking", periodStart, periodEnd, txns };
+  // Page 1 names the product, e.g. "Your Bank of America Advantage Savings" or "Your Adv Plus Banking".
+  const savings = lines.some((l) => l.page === 1 && /^Your .*\bSavings\b/i.test(l.text));
+  return { account: { source: "boa_deposit", last4: lastFour(lines), kind: savings ? "savings" : "checking" }, periodStart, periodEnd, txns };
 }

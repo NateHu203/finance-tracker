@@ -62,12 +62,29 @@ function statement(opts: { breakAfter?: number; begin?: string; end?: string; de
   return makePdf([page1, ...extra, page2]);
 }
 
+/** A made-up BoA savings statement with no activity: summary only, no tables. */
+function savings() {
+  const page1: PdfText[] = [
+    [400, 700, "Bank of America, N.A."],
+    [36, 470, "Your Bank of America Advantage Savings"],
+    [36, 434, "for October 17, 2026 to November 13, 2026"],
+    [378, 434, "Account number: 0000 3333 4444"],
+    [36, 400, "You have the power to pursue your savings goals with education."],
+    [36, 390, "Account summary"],
+    [36, 373, "Beginning balance on October 17, 2026"], [300, 373, "$100.00"],
+    [36, 280, "Ending balance on November 13, 2026"], [300, 280, "$100.00"],
+    [504, 11, "Page 1 of 2"],
+  ];
+  const page2: PdfText[] = [[36, 760, "ALEX SAMPLE"], [99, 760, "Account # 0000 3333 4444"], [504, 9, "Page 2 of 2"]];
+  return makePdf([page1, page2]);
+}
+
 const fixtures = path.join(__dirname, "../../../tests/fixtures");
 
 describe("BoA checking PDF statement", () => {
-  it("is recognised and read as BoA Checking, with the period printed on the statement", async () => {
+  it("is recognised as a BoA checking account with its last 4 digits, and the period printed on the statement", async () => {
     const st = await detectAndParse("eStmt_2026-11-23.pdf", statement());
-    expect(st.accountName).toBe("BoA Checking");
+    expect(st.account).toEqual({ source: "boa_deposit", last4: "2222", kind: "checking" });
     expect(st.periodStart).toBe("2026-10-27");
     expect(st.periodEnd).toBe("2026-11-23");
     expect(st.txns).toHaveLength(5);
@@ -106,9 +123,17 @@ describe("BoA checking PDF statement", () => {
     await expect(detectAndParse("s.pdf", statement({ end: "$1,200.00" }))).rejects.toThrow(/add up/i);
   });
 
-  it("says so when the statement has no transactions", async () => {
-    const st = statement({ deposits: [], withdrawals: [], depositTotal: "$0.00", withdrawalTotal: "-$0.00", end: "$1,000.00" });
-    await expect(detectAndParse("s.pdf", st)).rejects.toThrow("This statement has no transactions.");
+  it("reads a statement with no transactions as an empty period", async () => {
+    const st = await detectAndParse("s.pdf", statement({ deposits: [], withdrawals: [], depositTotal: "$0.00", withdrawalTotal: "-$0.00", end: "$1,000.00" }));
+    expect(st.txns).toEqual([]);
+    expect([st.periodStart, st.periodEnd]).toEqual(["2026-10-27", "2026-11-23"]);
+  });
+
+  it("reads a savings statement as savings, even with no transaction tables", async () => {
+    const st = await detectAndParse("s.pdf", savings());
+    expect(st.account).toEqual({ source: "boa_deposit", last4: "4444", kind: "savings" });
+    expect(st.txns).toEqual([]);
+    expect([st.periodStart, st.periodEnd]).toEqual(["2026-10-17", "2026-11-13"]);
   });
 
   it("leaves card payments, brokerage transfers and money received out of spending", async () => {
@@ -125,7 +150,7 @@ describe("BoA checking PDF statement", () => {
   // The user's real statement is kept out of git; this only runs where it exists.
   it.runIf(existsSync(path.join(fixtures, "boa-sample.pdf")))("reads the real sample statement", async () => {
     const st = await detectAndParse("eStmt.pdf", new Uint8Array(readFileSync(path.join(fixtures, "boa-sample.pdf"))));
-    expect(st.accountName).toBe("BoA Checking");
+    expect(st.account.source).toBe("boa_deposit");
     expect(st.txns.length).toBeGreaterThan(5);
   });
 });
