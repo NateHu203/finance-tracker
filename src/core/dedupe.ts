@@ -1,11 +1,12 @@
 import { dayNum } from "./dates";
 import { descriptionKey, normalizeMerchant } from "./merchant";
+import { isDeposit } from "./accounts";
 import { classifyKind, pickRule } from "./rules";
-import type { AccountKind, AccountName, ParsedStatement, ParsedTxn, Rule, TxnKind } from "./types";
+import type { AccountKind, ParsedStatement, ParsedTxn, Rule, TxnKind } from "./types";
 
 export interface ExistingTxn {
   id: number;
-  accountName: AccountName;
+  accountId: number;
   txnDate: string;
   amountCents: number;
   descKey: string;
@@ -32,13 +33,11 @@ export interface ImportPreview {
   newMerchants: Array<{ merchant: string; rawDesc: string; amountCents: number }>;
 }
 
-export const accountKind = (name: AccountName): AccountKind => (name === "BoA Checking" ? "checking" : "credit_card");
-
 function plan(p: ParsedTxn, account: AccountKind, rules: Rule[]): PlannedTxn & { matched: boolean } {
   const rule = pickRule(p.rawDesc, rules);
   const k = classifyKind(p.amountCents, account, rule);
   let categoryName: string | null = null;
-  if (!k.excluded) categoryName = rule?.categoryName ?? (account === "checking" && k.kind === "charge" ? "Other" : null);
+  if (!k.excluded) categoryName = rule?.categoryName ?? (isDeposit(account) && k.kind === "charge" ? "Other" : null);
   return {
     ...p,
     merchant: p.merchant ?? normalizeMerchant(p.rawDesc),
@@ -64,6 +63,8 @@ const compact = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 export function buildPreview(input: {
   parsed: ParsedStatement;
+  /** The account the statement was matched to (see matchAccount). */
+  account: { id: number; kind: AccountKind };
   sha256: string;
   existingShas: Set<string>;
   existing: ExistingTxn[];
@@ -73,8 +74,8 @@ export function buildPreview(input: {
   if (input.existingShas.has(input.sha256)) return { ...empty, alreadyImported: true };
 
   const { parsed, rules } = input;
-  const account = accountKind(parsed.accountName);
-  const pool = input.existing.filter((e) => e.accountName === parsed.accountName);
+  const account = input.account.kind;
+  const pool = input.existing.filter((e) => e.accountId === input.account.id);
   const used = new Set<number>();
   const out = { ...empty, newTxns: [] as PlannedTxn[], duplicates: [] as ImportPreview["duplicates"], uncertain: [] as ImportPreview["uncertain"] };
   const merchants = new Map<string, ImportPreview["newMerchants"][number]>();

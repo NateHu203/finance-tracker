@@ -1,21 +1,18 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { buildPreview } from "@/core/dedupe";
 import type { ParsedStatement, ParsedTxn } from "@/core/types";
 import { migrate, type Db } from "@/db/db";
-import { commitImport, setSplit } from "@/db/importer";
-import { createPerson, existingShas, existingTxns, loadRules } from "@/db/repo";
+import { setSplit } from "@/db/importer";
+import { createPerson } from "@/db/repo";
+import { importFile as importThrough } from "@/test/importHelper";
 import { openTestDb } from "@/db/sqliteTest";
 import { AppRoutes } from "@/App";
 
 let ord = 0;
 const t = (txnDate: string, amountCents: number, rawDesc: string): ParsedTxn => ({ txnDate, amountCents, rawDesc, page: 2, line: 14 + ord, ordinal: ord++ });
-const card = (txns: ParsedTxn[]): ParsedStatement => ({ accountName: "Robinhood Gold", periodStart: txns[0].txnDate, periodEnd: txns[txns.length - 1].txnDate, txns });
+const card = (txns: ParsedTxn[]): ParsedStatement => ({ account: { source: "robinhood_card", last4: null, kind: "credit_card" }, periodStart: txns[0].txnDate, periodEnd: txns[txns.length - 1].txnDate, txns });
 
-async function importFile(db: Db, name: string, parsed: ParsedStatement) {
-  const preview = buildPreview({ parsed, sha256: name, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
-  return commitImport(db, { preview, parsed, file: { name, sha256: name, storedPath: `/s/${name}` }, merchantChoices: {}, uncertainChoices: {} });
-}
+const importFile = (db: Db, name: string, parsed: ParsedStatement) => importThrough(db, name, parsed);
 
 async function setup(path: string) {
   const db = openTestDb();
@@ -37,7 +34,7 @@ describe("Transactions", () => {
     const db = openTestDb();
     await migrate(db);
     ord = 0;
-    await importFile(db, "boa.pdf", { ...card([t("2026-11-04", -260000, "Zelle payment from SAM K Conf# a1"), t("2026-11-05", 999, "PURCHASE 1104 APPLE.COM/BILL CA")]), accountName: "BoA Checking" });
+    await importFile(db, "boa.pdf", { ...card([t("2026-11-04", -260000, "Zelle payment from SAM K Conf# a1"), t("2026-11-05", 999, "PURCHASE 1104 APPLE.COM/BILL CA")]), account: { source: "boa_deposit", last4: null, kind: "checking" } });
     render(<AppRoutes db={db} initialPath="/transactions" today="2026-12-11" />);
     const amount = await screen.findByText("+$2,600.00");
     expect(amount).toHaveClass("text-income");
@@ -200,7 +197,7 @@ describe("Transactions", () => {
     ord = 0;
     await importFile(db, "card.pdf", card([t("2026-11-28", 2000, "SWEETGREEN OAKLAND CA")]));
     ord = 0;
-    await importFile(db, "boa.pdf", { ...card([t("2026-11-30", -500, "Zelle payment from ALEX R Conf# r1")]), accountName: "BoA Checking" });
+    await importFile(db, "boa.pdf", { ...card([t("2026-11-30", -500, "Zelle payment from ALEX R Conf# r1")]), account: { source: "boa_deposit", last4: null, kind: "checking" } });
     const [{ id }] = await db.all<{ id: number }>("SELECT id FROM txns WHERE amount_cents = 2000");
     await setSplit(db, [id], { personId: await createPerson(db, "Alex R") });
     render(<AppRoutes db={db} initialPath="/transactions" today="2026-12-11" />);

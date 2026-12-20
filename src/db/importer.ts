@@ -4,12 +4,17 @@ import { REPAYMENT } from "@/core/split";
 import { classifyKind, pickRule } from "@/core/rules";
 import type { AccountKind, CategorySource, ParsedStatement } from "@/core/types";
 import { now, type Db } from "./db";
-import { accountIdByName, categoryIdByName, loadRules } from "./repo";
+import { isDeposit } from "@/core/accounts";
+import { categoryIdByName, loadRules } from "./repo";
 
 export interface CommitArgs {
   preview: ImportPreview;
   file: { name: string; sha256: string; storedPath: string };
   parsed: ParsedStatement;
+  /** The account the statement goes into. */
+  accountId: number;
+  /** A last 4 this import adds to the account (adopted, or a replacement card picked in the ask step). */
+  addLast4?: string | null;
   /** merchant display name → category name, from the import dialog. */
   merchantChoices: Record<string, string>;
   /** parsed ordinal → "new", or the id of the existing transaction it is the same as. */
@@ -27,7 +32,8 @@ async function upsertUserRule(db: Db, pattern: string, categoryId: number) {
 /** Spec 5.3 step 4: write everything in one transaction, or nothing. */
 export async function commitImport(db: Db, a: CommitArgs): Promise<{ statementId: number; inserted: number }> {
   return db.tx(async () => {
-    const accountId = await accountIdByName(db, a.parsed.accountName);
+    const accountId = a.accountId;
+    if (a.addLast4) await db.exec("INSERT OR IGNORE INTO account_numbers(account_id, last4) VALUES (?, ?)", [accountId, a.addLast4]);
     const cats = await categoryIdByName(db);
     const { lastId: statementId } = await db.exec(
       "INSERT INTO statements(account_id, file_name, sha256, stored_path, period_start, period_end, imported_at) VALUES (?,?,?,?,?,?,?)",
@@ -112,7 +118,7 @@ async function planReapply(db: Db): Promise<RuleUpdate[]> {
       continue;
     }
     if (r.excluded) continue;
-    const name = rule?.categoryName ?? (r.kind === "checking" && k.kind === "charge" ? "Other" : null);
+    const name = rule?.categoryName ?? (isDeposit(r.kind) && k.kind === "charge" ? "Other" : null);
     const categoryId = name ? cats.get(name) ?? null : null;
     if (categoryId !== r.category_id) out.push({ id: r.id, exclude: false, categoryId });
   }

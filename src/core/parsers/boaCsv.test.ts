@@ -8,8 +8,12 @@ describe("parseBoaCsv", () => {
   const st = parseBoaCsv(text);
 
   it("reads the six transactions and skips the balance row", () => {
-    expect(st.accountName).toBe("BoA Checking");
+    expect(st.account).toEqual({ source: "boa_deposit", last4: null, kind: "checking" });
     expect(st.txns).toHaveLength(6);
+  });
+
+  it("an export with no rows is still refused: it has no period to record", () => {
+    expect(() => parseBoaCsv("Date,Description,Amount,Running Bal.\n")).toThrow("This statement has no transactions.");
   });
 
   it("uses the first and last transaction dates as the period", () => {

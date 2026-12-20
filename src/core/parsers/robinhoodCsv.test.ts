@@ -13,7 +13,7 @@ const bytes = (s: string) => new TextEncoder().encode(s);
 describe("Robinhood Gold card CSV", () => {
   it("is recognised by its column names (the file never says Robinhood)", async () => {
     const st = await detectAndParse("9ccca74e.csv", bytes(madeUp));
-    expect(st.accountName).toBe("Robinhood Gold");
+    expect(st.account).toEqual({ source: "robinhood_card", last4: null, kind: "credit_card" });
   });
 
   it("reads posted rows only: pending ones get reposted later, and the footer has no dates", () => {

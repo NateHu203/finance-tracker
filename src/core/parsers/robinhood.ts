@@ -1,9 +1,12 @@
 import Papa from "papaparse";
 import { parseAmount } from "../money";
 import { parseStatementDate } from "../dates";
-import type { ParsedStatement, ParsedTxn } from "../types";
+import type { ParsedStatement, ParsedTxn, StatementAccount } from "../types";
 import type { PdfLine } from "./pdf";
 import { NO_TRANSACTIONS, NOT_A_STATEMENT, UnsupportedFileError } from "./errors";
+
+/** Robinhood files print no card number. */
+const ROBINHOOD: StatementAccount = { source: "robinhood_card", last4: null, kind: "credit_card" };
 
 /*
  * Robinhood Gold card: the CSV export and the monthly PDF statement are both read
@@ -66,7 +69,7 @@ export function parseRobinhoodPdf(lines: PdfLine[]): ParsedStatement {
   if (previous + txns.reduce((a, t) => a + t.amountCents, 0) !== newBalance) throw new UnsupportedFileError(DOESNT_ADD_UP);
 
   const earliest = txns.map((t) => t.txnDate).sort()[0];
-  return { accountName: "Robinhood Gold", periodStart: earliest < cycleStart ? earliest : cycleStart, periodEnd: closing, txns };
+  return { account: ROBINHOOD, periodStart: earliest < cycleStart ? earliest : cycleStart, periodEnd: closing, txns };
 }
 
 const ROBINHOOD_NOT_YET = "This Robinhood PDF isn't a card statement. Export the CSV from Robinhood instead.";
@@ -147,5 +150,5 @@ export function parseRobinhoodCsv(text: string): ParsedStatement {
   });
 
   const dates = txns.map((t) => t.txnDate).sort();
-  return { accountName: "Robinhood Gold", periodStart: dates[0], periodEnd: dates[dates.length - 1], txns };
+  return { account: ROBINHOOD, periodStart: dates[0], periodEnd: dates[dates.length - 1], txns };
 }

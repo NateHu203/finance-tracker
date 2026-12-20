@@ -33,7 +33,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: Finance ${{ github.ref_name }}
-          releaseBody: "Download Finance_*.dmg below, or update from inside the app."
+          releaseName: Fina ${{ github.ref_name }}
+          releaseBody: "Download Fina_*.dmg below, or update from inside the app."
           releaseDraft: false
           prerelease: false

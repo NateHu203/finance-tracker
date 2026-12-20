@@ -1,7 +1,7 @@
 # Manual QA checklist
 
 Run against the release build (`npm run tauri build`, then open
-`src-tauri/target/release/bundle/macos/Finance.app`). Start from an empty
+`src-tauri/target/release/bundle/macos/Fina.app`). Start from an empty
 database: quit the app and move `~/Library/Application Support/com.natehu.finance/`
 aside first.
 

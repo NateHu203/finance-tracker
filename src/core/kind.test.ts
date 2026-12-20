@@ -5,6 +5,10 @@ const payRule: Rule = { id: 1, pattern: "PAYMENT THANK YOU", categoryId: null, c
 const dining: Rule = { id: 2, pattern: "BLUE BOTTLE", categoryId: 1, categoryName: "Dining", exclude: false, source: "builtin" };
 
 describe("classifyKind", () => {
+  it("money into savings is income, like checking", () => {
+    expect(classifyKind(-500, "savings", null)).toEqual({ kind: "income", excluded: true, reason: "Income" });
+  });
+
   it("checking deposits are income and excluded", () => {
     expect(classifyKind(-250000, "checking", null)).toEqual({ kind: "income", excluded: true, reason: "Income" });
   });

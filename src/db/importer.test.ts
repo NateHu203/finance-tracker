@@ -1,8 +1,9 @@
 import { buildPreview } from "@/core/dedupe";
+import { resolveAccount } from "@/test/importHelper";
 import type { ParsedStatement, ParsedTxn } from "@/core/types";
 import { migrate, type Db } from "./db";
 import { openTestDb } from "./sqliteTest";
-import { commitImport, reapplyRules, setCategory, setCategoryMany, setCountsAsIncome, setExcluded, setRepayment, setSplit, undoImport } from "./importer";
+import { commitImport, pendingRecategorize, reapplyRules, setCategory, setCategoryMany, setCountsAsIncome, setExcluded, setRepayment, setSplit, undoImport } from "./importer";
 import { categoryMerchants, createPerson, existingShas, existingTxns, loadRules, spendRows, splitRows } from "./repo";
 
 let ord = 0;
@@ -10,23 +11,51 @@ const t = (txnDate: string, amountCents: number, rawDesc: string): ParsedTxn => 
   txnDate, amountCents, rawDesc, page: 2, line: ord + 10, ordinal: ord++,
 });
 const card = (txns: ParsedTxn[]): ParsedStatement => ({
-  accountName: "Robinhood Gold", periodStart: txns[0].txnDate, periodEnd: txns[txns.length - 1].txnDate, txns,
+  account: { source: "robinhood_card", last4: null, kind: "credit_card" }, periodStart: txns[0].txnDate, periodEnd: txns[txns.length - 1].txnDate, txns,
 });
 
 async function importFile(db: Db, parsed: ParsedStatement, sha: string, choices: { merchantChoices?: Record<string, string> } = {}) {
+  const account = await resolveAccount(db, parsed);
   const preview = buildPreview({
-    parsed, sha256: sha, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db),
+    parsed, account, sha256: sha, existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db),
   });
   return commitImport(db, {
-    preview, parsed, file: { name: `${sha}.pdf`, sha256: sha, storedPath: `/data/${sha}.pdf` },
+    preview, parsed, accountId: account.id, addLast4: account.addLast4, file: { name: `${sha}.pdf`, sha256: sha, storedPath: `/data/${sha}.pdf` },
     merchantChoices: choices.merchantChoices ?? {}, uncertainChoices: {},
   });
 }
 
+const RH = { id: 1, kind: "credit_card" } as const;
 const count = async (db: Db, sql: string, params: unknown[] = []) => (await db.all<{ n: number }>(sql, params))[0].n;
 const fresh = async () => { const db = openTestDb(); await migrate(db); ord = 0; return db; };
 
 describe("commitImport", () => {
+  it("an empty savings statement imports and records its period", async () => {
+    const db = await fresh();
+    const { lastId: savings } = await db.exec("INSERT INTO accounts(name, kind, source, color, sort) VALUES ('Savings', 'savings', 'boa_deposit', 'green', 40)");
+    await db.exec("INSERT INTO account_numbers(account_id, last4) VALUES (?, '9063')", [savings]);
+    const parsed: ParsedStatement = { account: { source: "boa_deposit", last4: "9063", kind: "savings" }, periodStart: "2026-10-17", periodEnd: "2026-11-13", txns: [] };
+    await importFile(db, parsed, "sav");
+    expect(await db.all("SELECT account_id, period_start, period_end FROM statements")).toEqual([{ account_id: savings, period_start: "2026-10-17", period_end: "2026-11-13" }]);
+    expect(await count(db, "SELECT count(*) n FROM txns")).toBe(0);
+  });
+
+  it("an adopted last 4 is saved with the import", async () => {
+    const db = await fresh();
+    const parsed: ParsedStatement = { account: { source: "boa_deposit", last4: "2222", kind: "checking" }, periodStart: "2026-11-01", periodEnd: "2026-11-30", txns: [t("2026-11-03", 900, "CORNER BAKERY")] };
+    await importFile(db, parsed, "chk");
+    expect(await db.all("SELECT account_id, last4 FROM account_numbers")).toEqual([{ account_id: 2, last4: "2222" }]);
+  });
+
+  it("a savings charge with no rule is Other, and re-running the rules agrees", async () => {
+    const db = await fresh();
+    await db.exec("INSERT INTO accounts(name, kind, source, color, sort) VALUES ('Savings', 'savings', 'boa_deposit', 'green', 40)");
+    const parsed: ParsedStatement = { account: { source: "boa_deposit", last4: null, kind: "savings" }, periodStart: "2026-11-01", periodEnd: "2026-11-30", txns: [t("2026-11-03", 900, "SOMEWHERE NEW")] };
+    await importFile(db, parsed, "s");
+    expect(await db.all("SELECT c.name FROM txns t JOIN categories c ON c.id = t.category_id")).toEqual([{ name: "Other" }]);
+    expect(await pendingRecategorize(db)).toBe(0);
+  });
+
   it("writes the statement, transactions and their file positions", async () => {
     const db = await fresh();
     const r = await importFile(db, card([t("2026-11-02", 650, "BLUE BOTTLE #42"), t("2026-11-03", 1800, "SQ *HAPPY LEMON")]), "a");
@@ -52,9 +81,9 @@ describe("commitImport", () => {
       },
     };
     const parsed = card([t("2026-11-02", 650, "BLUE BOTTLE"), t("2026-11-03", 900, "UBER *TRIP")]);
-    const preview = buildPreview({ parsed, sha256: "x", existingShas: new Set(), existing: [], rules: await loadRules(db) });
+    const preview = buildPreview({ parsed, account: RH, sha256: "x", existingShas: new Set(), existing: [], rules: await loadRules(db) });
     await expect(
-      commitImport(flaky, { preview, parsed, file: { name: "x.pdf", sha256: "x", storedPath: "/x" }, merchantChoices: {}, uncertainChoices: {} }),
+      commitImport(flaky, { preview, parsed, accountId: 1, file: { name: "x.pdf", sha256: "x", storedPath: "/x" }, merchantChoices: {}, uncertainChoices: {} }),
     ).rejects.toThrow("disk full");
     expect(await count(db, "SELECT count(*) n FROM txns")).toBe(0);
     expect(await count(db, "SELECT count(*) n FROM statements")).toBe(0);
@@ -85,11 +114,11 @@ describe("commitImport", () => {
     await importFile(db, card([t("2026-11-02", 1450, "SWEETGREEN"), t("2026-11-05", 990, "CHIPOTLE")]), "a");
     ord = 0;
     const parsed = card([t("2026-11-02", 1450, "DOORDASH"), t("2026-11-05", 990, "CHIPOTLE ONLINE ORDER")]);
-    const preview = buildPreview({ parsed, sha256: "b", existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
+    const preview = buildPreview({ parsed, account: RH, sha256: "b", existingShas: await existingShas(db), existing: await existingTxns(db), rules: await loadRules(db) });
     expect(preview.uncertain).toHaveLength(2);
     const [door, chip] = preview.uncertain;
     const r = await commitImport(db, {
-      preview, parsed, file: { name: "b.pdf", sha256: "b", storedPath: "/b" }, merchantChoices: {},
+      preview, parsed, accountId: 1, file: { name: "b.pdf", sha256: "b", storedPath: "/b" }, merchantChoices: {},
       uncertainChoices: { [door.parsed.ordinal]: "new", [chip.parsed.ordinal]: chip.candidates[0] },
     });
     expect(r.inserted).toBe(1);
@@ -190,7 +219,7 @@ describe("setCategoryMany", () => {
 });
 
 describe("setCountsAsIncome", () => {
-  const checking = (txns: ParsedTxn[]): ParsedStatement => ({ ...card(txns), accountName: "BoA Checking" });
+  const checking = (txns: ParsedTxn[]): ParsedStatement => ({ ...card(txns), account: { source: "boa_deposit", last4: null, kind: "checking" } });
   it("money received counts as income until you say it isn't, and never as spending", async () => {
     const db = await fresh();
     await importFile(db, checking([t("2026-11-04", -260000, "Zelle payment from SAM K Conf# a1")]), "a");
@@ -205,7 +234,7 @@ describe("setCountsAsIncome", () => {
 });
 
 describe("split", () => {
-  const checking = (txns: ParsedTxn[]): ParsedStatement => ({ ...card(txns), accountName: "BoA Checking" });
+  const checking = (txns: ParsedTxn[]): ParsedStatement => ({ ...card(txns), account: { source: "boa_deposit", last4: null, kind: "checking" } });
   const state = async (db: Db, id: number) =>
     (await db.all("SELECT kind, excluded, exclude_reason, split_ways, person_id FROM txns WHERE id = ?", [id]))[0];
   const idOf = async (db: Db, raw: string) => (await db.all<{ id: number }>("SELECT id FROM txns WHERE raw_desc = ?", [raw]))[0].id;

@@ -36,5 +36,6 @@ export function parseBoaCsv(text: string): ParsedStatement {
   if (txns.length === 0) throw new UnsupportedFileError(NO_TRANSACTIONS);
 
   const dates = txns.map((t) => t.txnDate).sort();
-  return { accountName: "BoA Checking", periodStart: dates[0], periodEnd: dates[dates.length - 1], txns };
+  // The export prints no account number; it is filed as checking (spec: CSVs default to checking).
+  return { account: { source: "boa_deposit", last4: null, kind: "checking" }, periodStart: dates[0], periodEnd: dates[dates.length - 1], txns };
 }

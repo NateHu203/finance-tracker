@@ -38,6 +38,18 @@ function FilterSelect({ label, value, onChange, children }: { label: string; val
 const PERSON_COLORS = ["#3B5BDB", "#0E7C86", "#7048E8"];
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
+function Stat({ label, value, className = "", style, children }: { label: string; value: string; className?: string; style?: React.CSSProperties; children?: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label.split(" ")[0]}>
+      <div className="text-xs whitespace-nowrap text-sheet-muted">{label}</div>
+      <div className={`num mt-1 text-[17px] leading-none font-medium tracking-[-.02em] whitespace-nowrap ${className}`} style={style}>
+        {value}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 const canCategorize = (r: TxnRow) => !r.excluded && r.kind !== "income";
 
 export function Transactions() {
@@ -157,44 +169,40 @@ export function Transactions() {
           </FilterSelect>
         </div>
 
-        <div className="mx-[38px] mt-5 mb-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <div className="flex items-end gap-8">
-            <h1 className="num text-[30px] leading-none font-medium tracking-[-.03em] text-sheet-hi">{rows ? formatCents(spent(rows)) : ""}</h1>
-            {rows && incomeCents > 0 && (
-              <>
-                <div role="group" aria-label="Income">
-                  <div className="text-xs text-sheet-muted">Income</div>
-                  <div className="num mt-1 text-[17px] leading-none font-medium tracking-[-.02em] text-income">{formatCents(incomeCents)}</div>
-                </div>
-                <div role="group" aria-label="Net">
-                  <div className="text-xs text-sheet-muted">Net</div>
-                  <div className="num mt-1 text-[17px] leading-none font-medium tracking-[-.02em]" style={{ color: net >= 0 ? "var(--under)" : "var(--over)" }}>
-                    {net >= 0 ? "+" : "−"}
-                    {formatCents(Math.abs(net))}
-                  </div>
-                </div>
-              </>
-            )}
-            {splitPeople.length > 0 && (
-              <div role="group" aria-label="Split" className="flex items-end gap-5 border-l border-line pl-7">
-                <div>
-                  <div className="text-xs whitespace-nowrap text-sheet-muted">Split · their part</div>
-                  <div className="num mt-1 text-[17px] leading-none font-medium tracking-[-.02em] text-[#3B5BDB]">{formatCents(splitCents)}</div>
-                </div>
-                <ul className="flex flex-col gap-[3px] pb-px text-xs text-sheet-muted">
-                  {splitPeople.slice(0, splitPeople.length > 3 ? 2 : 3).map((p, i) => (
-                    <li key={p.name ?? ""} className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span aria-hidden className="grid size-4 place-items-center rounded-full text-[8px] font-bold text-white" style={{ background: p.name ? PERSON_COLORS[i % PERSON_COLORS.length] : "#8A8B90" }}>
-                        {p.name ? initials(p.name) : "?"}
-                      </span>
-                      <span>{p.name ?? "No one named"}</span>
-                      <span className="num font-medium text-sheet-ink">{formatCents(p.theirCents)}</span>
-                    </li>
-                  ))}
-                  {splitPeople.length > 3 && <li className="whitespace-nowrap">and {splitPeople.length - 2} more</li>}
-                </ul>
+        <div className="mx-[38px] mt-5 mb-1.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+          <div className="flex flex-wrap items-start gap-x-10 gap-y-4">
+            <div>
+              <h1 className="num pt-[9px] text-[30px] leading-none font-medium tracking-[-.03em] whitespace-nowrap text-sheet-hi">{rows ? formatCents(spent(rows)) : ""}</h1>
+              <div className="mt-2 text-[13px] whitespace-nowrap text-sheet-muted">
+                {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}` : ""}
               </div>
-            )}
+            </div>
+            <div className="flex items-start gap-8">
+              {rows && incomeCents > 0 && (
+                <>
+                  <Stat label="Income" value={formatCents(incomeCents)} className="text-income" />
+                  <Stat label="Net" value={`${net >= 0 ? "+" : "−"}${formatCents(Math.abs(net))}`} style={{ color: net >= 0 ? "var(--under)" : "var(--over)" }} />
+                </>
+              )}
+              {splitPeople.length > 0 && (
+                <Stat label="Split · their part" value={formatCents(splitCents)} className="text-[#3B5BDB]">
+                  {splitPeople.some((p) => p.name) && (
+                    <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-sheet-muted">
+                      {splitPeople.slice(0, splitPeople.length > 3 ? 2 : 3).map((p, i) => (
+                        <li key={p.name ?? ""} className="flex items-center gap-1.5 whitespace-nowrap">
+                          <span aria-hidden className="grid size-4 place-items-center rounded-full text-[8px] font-bold text-white" style={{ background: p.name ? PERSON_COLORS[i % PERSON_COLORS.length] : "#8A8B90" }}>
+                            {p.name ? initials(p.name) : "?"}
+                          </span>
+                          <span>{p.name ?? "No one named"}</span>
+                          <span className="num font-medium text-sheet-ink">{formatCents(p.theirCents)}</span>
+                        </li>
+                      ))}
+                      {splitPeople.length > 3 && <li className="whitespace-nowrap">and {splitPeople.length - 2} more</li>}
+                    </ul>
+                  )}
+                </Stat>
+              )}
+            </div>
           </div>
           {selecting ? (
             <div className="relative flex items-center gap-4 text-[13px]">
@@ -263,11 +271,7 @@ export function Transactions() {
                 />
               )}
             </div>
-          ) : (
-          <span className="text-[13px] whitespace-nowrap text-sheet-muted">
-            {rows ? `${rows.length} transaction${rows.length === 1 ? "" : "s"}${excludedCount ? `, ${excludedCount} excluded` : ""}` : ""}
-          </span>
-          )}
+          ) : null}
         </div>
         <h2 className="sr-only">Transactions</h2>
 
@@ -327,7 +331,7 @@ export function Transactions() {
                       <CategoryChip txn={r} />
                     </span>
                     <span title={r.accountName}>
-                      <CardIcon name={r.accountName} />
+                      <CardIcon color={r.accountColor} />
                     </span>
                     {r.splitWays > 1 ? (
                       <span className={`text-right leading-[1.15] ${r.excluded ? "text-sheet-faint line-through" : ""}`}>

@@ -9,7 +9,7 @@ describe("detectAndParse", () => {
   it("parses a BoA CSV", async () => {
     const bytes = readFileSync(path.join(__dirname, "../../../tests/fixtures/boa-sample.csv"));
     const st = await detectAndParse("stmt.csv", new Uint8Array(bytes));
-    expect(st.accountName).toBe("BoA Checking");
+    expect(st.account).toEqual({ source: "boa_deposit", last4: null, kind: "checking" });
     expect(st.txns).toHaveLength(6);
   });
 

@@ -1,7 +1,16 @@
 CREATE TABLE IF NOT EXISTS accounts (
   id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL UNIQUE,
-  kind TEXT NOT NULL CHECK (kind IN ('credit_card','checking'))
+  name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  kind TEXT NOT NULL CHECK (kind IN ('credit_card','checking','savings')),
+  source TEXT NOT NULL CHECK (source IN ('boa_deposit','boa_card','robinhood_card')),
+  color TEXT NOT NULL,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  sort INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS account_numbers (
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  last4 TEXT NOT NULL CHECK (length(last4) = 4),
+  PRIMARY KEY (account_id, last4)
 );
 CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY,

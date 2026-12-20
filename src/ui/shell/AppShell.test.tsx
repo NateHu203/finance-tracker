@@ -17,11 +17,11 @@ async function setup(path: string, withStatement = true) {
 }
 
 describe("AppShell", () => {
-  it("renders the five nav items in order", async () => {
+  it("renders the six nav items in order", async () => {
     await setup("/overview");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, "").trim())).toEqual([
-      "Overview", "Transactions", "Categories", "Rules", "Statements",
+      "Overview", "Transactions", "Categories", "Rules", "Statements", "Accounts",
     ]);
   });
 
