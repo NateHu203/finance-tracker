@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 import { useShell } from "./shell/useShell";
@@ -34,6 +34,35 @@ function useDismiss(onClose: () => void) {
   return ref;
 }
 
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab inside a dialog: focus moves in when it opens, wraps at either end, and goes back where it was on close. */
+function useFocusTrap(ref: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const before = document.activeElement as HTMLElement | null;
+    const items = () => [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    if (!box.contains(document.activeElement)) (items()[0] ?? box).focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const all = items();
+      if (!all.length) return e.preventDefault();
+      const first = all[0], last = all[all.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey ? at === first || !box.contains(at) : at === last || !box.contains(at)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("keydown", key);
+      if (before?.isConnected) before.focus();
+    };
+  }, [ref]);
+}
+
 /** A ⋯ button with a menu of actions. */
 export function RowMenu({ label, open, onOpen, onClose, children }: { label: string; open: boolean; onOpen: () => void; onClose: () => void; children: ReactNode }) {
   return (
@@ -58,6 +87,7 @@ function Menu({ label, onClose, children }: { label: string; onClose: () => void
 /** A modal over the sheet (`wide`: a large one over the whole window). `alert` makes it an alertdialog (for destructive confirmations). */
 export function Modal({ label, alert, wide, onClose, children }: { label: string; alert?: boolean; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useDismiss(onClose);
+  useFocusTrap(ref);
   // At phone width every dialog rises from the bottom edge, full width, like an iPhone sheet.
   const sheet = useShell() === "phone";
   const size = sheet
@@ -69,9 +99,10 @@ export function Modal({ label, alert, wide, onClose, children }: { label: string
         ref={ref}
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
+        tabIndex={-1}
         aria-label={label}
         data-sheet={sheet || undefined}
-        className={`${size} bg-white text-sm text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)]`}
+        className={`${size} bg-white text-sm outline-none text-sheet-ink shadow-[0_0_0_.5px_rgba(0,0,0,.08),0_30px_60px_-20px_rgba(0,0,0,.22)]`}
       >
         {children}
       </div>

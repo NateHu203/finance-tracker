@@ -329,8 +329,8 @@ export function Transactions() {
                       )}
                     </Link>
                     {/* Wide: two grid cells. Narrow: one line under the merchant. */}
-                    <span className="contents @max-[560px]:col-start-2 @max-[560px]:row-start-2 @max-[560px]:flex @max-[560px]:items-center @max-[560px]:gap-2 @max-[560px]:[&_[role=dialog]]:right-auto @max-[560px]:[&_[role=dialog]]:left-0">
-                      <span className="flex justify-end">
+                    <span className="contents @max-[560px]:col-start-2 @max-[560px]:row-start-2 @max-[560px]:flex @max-[560px]:min-w-0 @max-[560px]:items-center @max-[560px]:gap-2 @max-[560px]:[&_[role=dialog]]:right-auto @max-[560px]:[&_[role=dialog]]:left-0">
+                      <span className="flex min-w-0 justify-end">
                         <CategoryChip txn={r} />
                       </span>
                       <span title={r.accountName}>
