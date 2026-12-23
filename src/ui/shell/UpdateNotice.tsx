@@ -2,21 +2,32 @@ import { useEffect, useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
 import { checkForUpdate, type AvailableUpdate } from "../platform";
 
-/** A quiet card at the foot of the sidebar when a newer version is out. Checks once per launch.
- *  `compact`: the 60px icon rail has no room for a card, so it is one labeled icon button. */
-export function UpdateNotice({ check = checkForUpdate, compact = false }: { check?: () => Promise<AvailableUpdate | null>; compact?: boolean }) {
-  const [update, setUpdate] = useState<AvailableUpdate | null>(null);
-  const [state, setState] = useState<"idle" | "installing" | "failed">("idle");
+type Check = () => Promise<AvailableUpdate | null>;
+const asked = new WeakMap<Check, Promise<AvailableUpdate | null>>();
 
+/** The newer version, if any. Each check function runs once per launch, however many places ask. */
+export function useAvailableUpdate(check: Check = checkForUpdate) {
+  const [update, setUpdate] = useState<AvailableUpdate | null>(null);
   useEffect(() => {
     let live = true;
-    check()
-      .then((u) => live && setUpdate(u))
-      .catch(() => {}); // offline or GitHub unreachable: say nothing, try next launch
+    let p = asked.get(check);
+    if (!p) {
+      p = check().catch(() => null); // offline or GitHub unreachable: say nothing, try next launch
+      asked.set(check, p);
+    }
+    p.then((u) => live && setUpdate(u));
     return () => {
       live = false;
     };
   }, [check]);
+  return update;
+}
+
+/** A quiet card at the foot of the sidebar when a newer version is out. Checks once per launch.
+ *  `compact`: the icon rail has no room for a card, so it is one labeled icon button. */
+export function UpdateNotice({ check = checkForUpdate, compact = false }: { check?: Check; compact?: boolean }) {
+  const update = useAvailableUpdate(check);
+  const [state, setState] = useState<"idle" | "installing" | "failed">("idle");
 
   if (!update) return null;
 

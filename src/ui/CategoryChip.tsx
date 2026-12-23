@@ -29,7 +29,7 @@ export function CategoryChip({ txn }: { txn: TxnRow }) {
   };
 
   return (
-    <span className="relative inline-flex">
+    <span className="relative inline-flex min-w-0 max-w-full">
       {txn.categoryName ? (
         <button
           aria-label={`Category: ${txn.categoryName}. Change`}
@@ -38,10 +38,10 @@ export function CategoryChip({ txn }: { txn: TxnRow }) {
             e.stopPropagation();
             setOpen((o) => !o);
           }}
-          className="inline-flex items-center gap-1 rounded-md bg-[#F1F0EE] px-2.5 py-[3px] text-xs whitespace-nowrap text-sheet-muted transition-colors duration-150 hover:text-sheet-ink"
+          className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-[#F1F0EE] px-2.5 py-[3px] text-xs whitespace-nowrap text-sheet-muted transition-colors duration-150 hover:text-sheet-ink"
         >
-          {txn.categoryName}
-          <ChevronDown size={12} aria-hidden className="opacity-60" />
+          <span className="truncate">{txn.categoryName}</span>
+          <ChevronDown size={12} aria-hidden className="shrink-0 opacity-60" />
         </button>
       ) : (
         <button

@@ -6,8 +6,8 @@ import type { CardColor } from "@/core/types";
 import { CARD_FACES } from "../cardColors";
 import { countTxns, listAccounts } from "@/db/repo";
 import { useQuery } from "../data";
-import { UpdateNotice } from "./UpdateNotice";
-import { isTauri, listenForFileDrops, type DroppedFile } from "../platform";
+import { UpdateNotice, useAvailableUpdate } from "./UpdateNotice";
+import { checkForUpdate, isTauri, listenForFileDrops, type AvailableUpdate, type DroppedFile } from "../platform";
 
 const NAV: Array<{ to: string; label: string; icon: LucideIcon; count?: boolean }> = [
   { to: "/overview", label: "Overview", icon: LayoutGrid },
@@ -25,21 +25,28 @@ const TABS: Array<{ to: string; label: string; icon: LucideIcon; also?: string[]
   { to: "/more", label: "More", icon: Ellipsis, also: ["/categories", "/rules", "/statements"] },
 ];
 
-/** The phone-width navigation: four tabs along the bottom, as on an iPhone. */
-function TabBar() {
+/** The phone-width navigation: four tabs along the bottom, as on an iPhone.
+ *  The update notice lives on More, so More carries a dot when a new version is out. */
+export function TabBar({ check = checkForUpdate }: { check?: () => Promise<AvailableUpdate | null> }) {
   const { pathname } = useLocation();
+  const update = useAvailableUpdate(check);
   return (
     <nav aria-label="Main" className="flex h-[58px] shrink-0 items-stretch justify-around border-t border-line bg-white/95 pb-1">
       {TABS.map(({ to, label, icon: Icon, also }) => {
         const on = pathname === to || !!also?.includes(pathname);
+        const dot = to === "/more" && update;
         return (
           <Link
             key={to}
             to={to}
             aria-current={on ? "page" : undefined}
+            aria-label={dot ? `${label}, version ${update.version} available` : undefined}
             className={`flex min-w-16 flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors duration-200 ${on ? "text-[#3B5BDB]" : "text-sheet-muted hover:text-sheet-ink"}`}
           >
-            <Icon size={19} strokeWidth={on ? 2 : 1.75} aria-hidden />
+            <span className="relative">
+              <Icon size={19} strokeWidth={on ? 2 : 1.75} aria-hidden />
+              {dot && <span aria-hidden className="absolute -top-0.5 -right-1 size-[7px] rounded-full bg-[#3B5BDB] ring-2 ring-white" />}
+            </span>
             {label}
           </Link>
         );
@@ -115,7 +122,7 @@ export function AppShell({ children, onFiles, onChooseFile }: {
       />
 
       {!phone && (
-      <aside className={`relative z-10 flex shrink-0 flex-col pb-3.5 ${rail ? "w-[60px] px-2" : "w-[214px] px-2.5"}`}>
+      <aside className={`relative z-10 flex shrink-0 flex-col pb-3.5 ${rail ? "w-[78px] px-2.5" : "w-[214px] px-2.5"}`}>
         <div data-tauri-drag-region className="h-[52px] shrink-0" />
         <nav aria-label="Main" className="flex flex-col gap-px">
           {NAV.map((n) => (
